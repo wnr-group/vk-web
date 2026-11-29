@@ -1,13 +1,15 @@
 import { ButtonLink } from "@/components/ui/button";
+import { Kicker } from "@/components/ui/primitives";
 
 export default function NotFound() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-6 py-24 text-center">
-      <p className="text-sm font-semibold uppercase tracking-widest text-muted">404</p>
-      <h1 className="mt-4 text-3xl font-bold">This page does not exist.</h1>
-      <div className="mt-8">
-        <ButtonLink href="/">Back to home</ButtonLink>
-      </div>
+    <main className="flex flex-1 flex-col items-center justify-center gap-4 bg-cream px-6 py-24 text-center">
+      <Kicker>404</Kicker>
+      <h1 className="text-4xl">This page does not exist.</h1>
+      <p className="text-muted">The link may be old, or the page may have moved.</p>
+      <ButtonLink href="/" variant="gold" className="mt-4">
+        Back to home
+      </ButtonLink>
     </main>
   );
 }

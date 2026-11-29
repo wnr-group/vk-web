@@ -1,0 +1,27 @@
+export function FaqList({ items }: { items: { id: string; question: string; answer: string }[] }) {
+  return (
+    <div className="mx-auto flex max-w-[800px] flex-col gap-3">
+      {items.map((f) => (
+        <details
+          key={f.id}
+          className="group overflow-hidden rounded-lg bg-card [interpolate-size:allow-keywords] details-content:transition-[height] details-content:duration-300"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-[18px] py-4 font-serif text-[15px] font-semibold text-espresso [&::-webkit-details-marker]:hidden">
+            {f.question}
+            <svg
+              viewBox="0 0 24 24"
+              className="size-4 shrink-0 transition-transform duration-300 group-open:rotate-90"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </summary>
+          <p className="px-[18px] pb-4 text-sm leading-relaxed text-muted">{f.answer}</p>
+        </details>
+      ))}
+    </div>
+  );
+}

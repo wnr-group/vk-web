@@ -1,0 +1,83 @@
+x-supabase-env: &supabase-env
+  DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+  DIRECT_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+  SUPABASE_URL: http://host.docker.internal:54321
+
+x-payments-env: &payments-env
+  PAYMENTS_SIMULATOR: "true"
+  PAYMENTS_SIMULATOR_SECRET: local-simulator-secret
+
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      <<: [*supabase-env, *payments-env]
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      WATCHPACK_POLLING: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/app
+      - app-node-modules:/app/node_modules
+      - app-next:/app/.next
+
+  web:
+    profiles: [prod]
+    build:
+      context: .
+      target: runner
+      args:
+        DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+        SUPABASE_URL: http://host.docker.internal:54321
+      extra_hosts:
+        - "host.docker.internal:host-gateway"
+    ports:
+      - "3001:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      <<: [*supabase-env, *payments-env]
+      NEXT_PUBLIC_SITE_URL: http://localhost:3001
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      COOKIE_SECURE: "false"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  e2e:
+    profiles: [test]
+    image: mcr.microsoft.com/playwright:v1.49.1-noble
+    working_dir: /e2e
+    environment:
+      BASE_URL: ${E2E_BASE_URL:-http://web:3000}
+      MAILPIT_URL: http://mail:8025
+      PAYMENTS_SIMULATOR_SECRET: local-simulator-secret
+    volumes:
+      - ./tests/e2e:/e2e
+      - e2e-node-modules:/e2e/node_modules
+    command: sh -c "npm install --no-audit --no-fund --silent && npx playwright test"
+    depends_on:
+      - mail
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+volumes:
+  e2e-node-modules:
+  app-node-modules:
+  app-next:
