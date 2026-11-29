@@ -1,40 +1,253 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f5f6fb;
-  --color-plate: #ffffff;
-  --color-line: #e4e6f0;
-  --color-ink: #0c0f2e;
-  --color-ink-soft: #3a3f5e;
-  --color-muted: #62688a;
-  --color-brand: #262e86;
-  --color-brand-deep: #12164c;
-  --color-brand-soft: #e8eafc;
-  --color-success: #1f7a48;
-  --color-success-soft: #e1f5e9;
-  --color-danger: #b42323;
-  --color-danger-soft: #fde8e8;
-  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --color-espresso: #2b1810;
+  --color-bark: #3b2418;
+  --color-wood: #5a3420;
+  --color-walnut: #7a4a2a;
+  --color-umber: #4a2a18;
+  --color-cocoa: #3a2216;
+  --color-footer: #2e211a;
+  --color-footer-line: #4a382c;
+  --color-sidebar-line: #4a2e20;
+
+  --color-gold: #c9973a;
+  --color-gold-hover: #b8862c;
+  --color-gold-text: #8a6216;
+  --color-gold-bright: #d9ae5c;
+  --color-gold-light: #e9c77b;
+  --color-gold-soft: #f0d08a;
+  --color-brass: #a9802f;
+  --color-gold-line: #c9a97a;
+
+  --color-cream: #faf4ea;
+  --color-ivory: #fbf7f1;
+  --color-header: #fbf5ec;
+  --color-header-line: #eaddc8;
+  --color-card: #fffdf9;
+  --color-sand: #f6eee1;
+  --color-sand-2: #f3e9d8;
+  --color-linen: #f1e8db;
+  --color-admin-bg: #f6f1e8;
+  --color-blush: #f6e3d3;
+  --color-oat: #f3e9da;
+  --color-smoke: #3a3530;
+  --color-rust: #a85a1f;
+  --color-highlight: #fff7e6;
+  --color-highlight-line: #e9cf9b;
+
+  --color-line: #e6d8c3;
+  --color-line-soft: #efe5d6;
+  --color-line-strong: #bfa98a;
+  --color-input-line: #cdb89b;
+  --color-pill-line: #d8c7ae;
+  --color-opt-line: #e0d0b8;
+  --color-divider: #d9c3a0;
+
+  --color-muted: #6b5644;
+  --color-placeholder: #7a6553;
+  --color-on-dark: #e9d8bc;
+  --color-on-dark-strong: #f3e3c3;
+  --color-on-dark-muted: #d9c6a8;
+  --color-on-dark-subtle: #bfa98a;
+  --color-on-dark-faint: #a88e6e;
+
+  --color-whatsapp: #1f7a4d;
+  --color-whatsapp-hover: #17603c;
+  --color-danger: #8a2b1e;
+  --color-danger-line: #d9a79c;
+  --color-required: #9a3324;
+  --color-success: #245a33;
+  --color-success-strong: #2f6b3f;
+  --color-success-soft: #eef5ec;
+  --color-success-line: #c9ddc4;
+
+  --color-chip-ok: #e3efe1;
+  --color-chip-ok-fg: #245a33;
+  --color-chip-info: #e2eaf4;
+  --color-chip-info-fg: #24507d;
+  --color-chip-warn: #fbebc8;
+  --color-chip-warn-fg: #714a00;
+  --color-chip-bad: #f6dfd9;
+  --color-chip-bad-fg: #8a2b1e;
+  --color-chip-mute: #efe6d8;
+  --color-chip-mute-fg: #55443a;
+  --color-chip-gold: #f4e3bf;
+  --color-chip-gold-fg: #6a480c;
+  --color-chip-purple: #ece3f3;
+  --color-chip-purple-fg: #563773;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+
+  --breakpoint-nav: 85rem;
+
+  --animate-marquee: marquee 50s linear infinite;
+  --animate-drop: drop-in 0.25s ease both;
+  --animate-fade-up: fade-up 0.6s ease both;
+  --animate-hero-zoom: hero-zoom 7s ease-out both;
+  --animate-pan: pan 16s ease-in-out infinite alternate;
+  --animate-wave: wave 22s linear infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes hero-zoom {
+    from {
+      transform: scale(1.08);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+  @keyframes pan {
+    from {
+      transform: scale(1.04);
+    }
+    to {
+      transform: scale(1.14) translateX(-2%);
+    }
+  }
+  @keyframes wave {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
-body {
-  background: var(--color-plate);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-cream);
+    color: var(--color-espresso);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :where(p, li, dd, nav[aria-label="Breadcrumb"]) a {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  ::placeholder {
+    color: var(--color-placeholder);
+  }
 }
 
-.field {
-  display: block;
-  width: 100%;
-  height: 2.75rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.5rem;
-  background: var(--color-plate);
-  padding: 0 0.875rem;
-  font-size: 0.875rem;
+.marquee-track:hover {
+  animation-play-state: paused;
 }
 
-.field:focus {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 1px;
+.nav-underline {
+  position: relative;
+}
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  height: 1px;
+  background: var(--color-gold-text);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+.nav-underline:hover::after,
+.nav-underline[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.pill-sweep {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.pill-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-bark);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  z-index: -1;
+}
+.pill-sweep:hover::before {
+  transform: scaleX(1);
+}
+
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+.pop-in {
+  animation: reveal-up 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

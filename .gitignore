@@ -15,3 +15,16 @@ yarn-error.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+/plan/
+
+/tests/e2e/node_modules
+/tests/e2e/test-results
+/tests/e2e/playwright-report
+/supabase/.temp
+
+/docs/
+/data/
+/.claude/
+/.vscode/
+/supabase/snippets/

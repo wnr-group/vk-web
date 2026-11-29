@@ -1,0 +1,308 @@
+import "server-only";
+import type { ChipTone, Prisma } from "@prisma/client";
+import { cacheLife, cacheTag } from "next/cache";
+import {
+  cardCta,
+  catalogPriceLabel,
+  PAGE_SIZE,
+  parseFilterGroups,
+  parseSpecs,
+  type CardCta,
+  type FilterGroup,
+  type SortKey,
+  type SpecRow,
+} from "@/lib/catalog";
+import { prisma } from "@/lib/db";
+import { formatRupees } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
+
+export type ProductCardView = {
+  id: string;
+  slug: string;
+  name: string;
+  categoryName: string;
+  summary: string;
+  priceLabel: string;
+  imageUrl: string | null;
+  hoverImageUrl: string | null;
+  imageAlt: string;
+  badge: { name: string; tone: ChipTone } | null;
+  cta: CardCta;
+};
+
+export type CategoryView = {
+  id: string;
+  name: string;
+  slug: string;
+  count: number;
+  filterGroups: FilterGroup[];
+};
+
+const cardInclude = {
+  category: { select: { name: true } },
+  images: { orderBy: { sortOrder: "asc" }, take: 2, select: { storageKey: true, alt: true } },
+  tags: {
+    where: { tag: { isActive: true, showOnCard: true } },
+    select: { tag: { select: { name: true, tone: true, sortOrder: true } } },
+  },
+} satisfies Prisma.ProductInclude;
+
+type CardRow = Prisma.ProductGetPayload<{ include: typeof cardInclude }>;
+
+function toCard(p: CardRow): ProductCardView {
+  const badge = p.tags.map((t) => t.tag).sort((a, b) => a.sortOrder - b.sortOrder)[0];
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    categoryName: p.category.name,
+    summary: p.summary,
+    priceLabel: catalogPriceLabel(p),
+    imageUrl: mediaUrl(p.images[0]?.storageKey),
+    hoverImageUrl: mediaUrl(p.images[1]?.storageKey),
+    imageAlt: p.images[0]?.alt || p.name,
+    badge: badge ? { name: badge.name, tone: badge.tone } : null,
+    cta: cardCta(p),
+  };
+}
+
+const visible = {
+  status: "PUBLISHED",
+  inCatalogue: true,
+  archivedAt: null,
+  category: { isActive: true },
+} satisfies Prisma.ProductWhereInput;
+
+export async function listCategories(): Promise<CategoryView[]> {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.category.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    include: {
+      _count: {
+        select: {
+          products: { where: { status: "PUBLISHED", inCatalogue: true, archivedAt: null } },
+        },
+      },
+    },
+  });
+  return rows.map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    count: c._count.products,
+    filterGroups: parseFilterGroups(c.filterGroups),
+  }));
+}
+
+export type ListProductsInput = {
+  category?: string;
+  tag?: string;
+  q?: string;
+  filters?: string[];
+  sort?: SortKey;
+  page?: number;
+};
+
+function catalogueWhere({
+  category,
+  tag,
+  q,
+  filters = [],
+}: Omit<ListProductsInput, "sort" | "page">): Prisma.ProductWhereInput {
+  const query = q?.trim();
+  return {
+    ...visible,
+    ...(category ? { category: { slug: category, isActive: true } } : {}),
+    ...(tag ? { tags: { some: { tag: { slug: tag, isActive: true } } } } : {}),
+    ...(filters.length ? { filterValues: { hasSome: filters } } : {}),
+    ...(query
+      ? {
+          OR: [
+            { name: { contains: query, mode: "insensitive" } },
+            { summary: { contains: query, mode: "insensitive" } },
+            { description: { contains: query, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+}
+
+export async function countByCategory(input: { tag?: string; q?: string; filters?: string[] }) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.groupBy({
+    by: ["categoryId"],
+    where: catalogueWhere(input),
+    _count: { _all: true },
+  });
+  const byId = Object.fromEntries(rows.map((r) => [r.categoryId, r._count._all])) as Record<
+    string,
+    number
+  >;
+  return { byId, total: rows.reduce((n, r) => n + r._count._all, 0) };
+}
+
+export async function countByFilterOption(
+  input: { category?: string; tag?: string; q?: string },
+  options: string[],
+) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const base = catalogueWhere(input);
+  const counts = await Promise.all(
+    options.map((option) =>
+      prisma.product.count({ where: { AND: [base, { filterValues: { has: option } }] } }),
+    ),
+  );
+  return Object.fromEntries(options.map((o, i) => [o, counts[i]])) as Record<string, number>;
+}
+
+export async function listProducts({
+  category,
+  tag,
+  q,
+  filters = [],
+  sort = "featured",
+  page = 1,
+}: ListProductsInput) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const where = catalogueWhere({ category, tag, q, filters });
+  const orderBy: Prisma.ProductOrderByWithRelationInput[] =
+    sort === "newest"
+      ? [{ createdAt: "desc" }]
+      : sort === "name"
+        ? [{ name: "asc" }]
+        : [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }];
+  const total = await prisma.product.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const current = Math.min(Math.max(1, page), pageCount);
+  const rows = await prisma.product.findMany({
+    where,
+    orderBy,
+    include: cardInclude,
+    skip: (current - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
+  });
+  return { items: rows.map(toCard), total, page: current, pageCount };
+}
+
+export async function getNewArrivals(limit = 8) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.findMany({
+    where: visible,
+    orderBy: [{ createdAt: "desc" }],
+    include: cardInclude,
+    take: limit,
+  });
+  return rows.map(toCard);
+}
+
+export async function getProductsByTag(tag: string, limit = 4) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.findMany({
+    where: { ...visible, tags: { some: { tag: { slug: tag, isActive: true } } } },
+    orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
+    include: cardInclude,
+    take: limit,
+  });
+  return rows.map(toCard);
+}
+
+export async function getProductsByCategories(slugs: string[], limit = 4) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.findMany({
+    where: { ...visible, category: { slug: { in: slugs }, isActive: true } },
+    orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
+    include: cardInclude,
+    take: limit,
+  });
+  return rows.map(toCard);
+}
+
+export type ProductDetailView = {
+  id: string;
+  slug: string;
+  name: string;
+  summary: string;
+  description: string;
+  category: { name: string; slug: string };
+  priceLabel: string;
+  polishedPriceLabel: string | null;
+  isMadeToSize: boolean;
+  specs: SpecRow[];
+  images: { url: string; alt: string }[];
+  tags: { name: string; tone: ChipTone }[];
+};
+
+export async function getProductBySlug(slug: string): Promise<ProductDetailView | null> {
+  "use cache";
+  cacheTag("catalog", `product:${slug}`);
+  cacheLife("hours");
+  const p = await prisma.product.findFirst({
+    where: { ...visible, slug },
+    include: {
+      category: { select: { name: true, slug: true } },
+      images: { orderBy: { sortOrder: "asc" }, select: { storageKey: true, alt: true } },
+      tags: {
+        where: { tag: { isActive: true } },
+        select: { tag: { select: { name: true, tone: true, sortOrder: true } } },
+      },
+    },
+  });
+  if (!p) return null;
+  const polished =
+    p.inSemiFurnished && p.semiBasePrice != null && p.semiPolishPrice != null
+      ? formatRupees(p.semiBasePrice + p.semiPolishPrice)
+      : null;
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    summary: p.summary,
+    description: p.description,
+    category: p.category,
+    priceLabel: catalogPriceLabel(p),
+    polishedPriceLabel: polished,
+    isMadeToSize: p.furnishedPriceMode === "QUOTE" || p.catalogPriceIsFrom,
+    specs: parseSpecs(p.specs),
+    images: p.images.map((i) => ({ url: mediaUrl(i.storageKey)!, alt: i.alt || p.name })),
+    tags: p.tags
+      .map((t) => t.tag)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(({ name, tone }) => ({ name, tone })),
+  };
+}
+
+export async function getRelatedProducts(productId: string, categorySlug: string, limit = 4) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.findMany({
+    where: { ...visible, id: { not: productId }, category: { slug: categorySlug } },
+    orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }],
+    include: cardInclude,
+    take: limit,
+  });
+  return rows.map(toCard);
+}
+
+export async function listPublishedSlugs() {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.findMany({ where: visible, select: { slug: true } });
+  return rows.map((r) => r.slug);
+}

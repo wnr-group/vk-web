@@ -5,3 +5,927 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum ProductStatus {
+  PUBLISHED
+  HIDDEN
+
+  @@map("product_status")
+}
+
+enum FurnishedPriceMode {
+  FIXED
+  QUOTE
+
+  @@map("furnished_price_mode")
+}
+
+enum ChipTone {
+  ok
+  info
+  warn
+  bad
+  mute
+  gold
+  purple
+
+  @@map("chip_tone")
+}
+
+enum BannerPlacement {
+  HOME_HERO
+  HOME_TILE
+  TICKER
+
+  @@map("banner_placement")
+}
+
+enum FaqPage {
+  HOME
+  CUSTOM_MADE
+
+  @@map("faq_page")
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}
+
+model Category {
+  id           String    @id @default(cuid())
+  name         String
+  slug         String    @unique
+  imageKey     String?   @map("image_key")
+  sortOrder    Int       @default(0) @map("sort_order")
+  filterGroups Json      @default("[]") @map("filter_groups")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  products     Product[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id                  String              @id @default(cuid())
+  name                String
+  slug                String              @unique
+  sku                 String?             @unique
+  categoryId          String              @map("category_id")
+  category            Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  summary             String              @default("")
+  description         String              @default("")
+  specs               Json                @default("[]")
+  filterValues        String[]            @default([]) @map("filter_values")
+  status              ProductStatus       @default(PUBLISHED)
+  isFeatured          Boolean             @default(false) @map("is_featured")
+  sortOrder           Int                 @default(0) @map("sort_order")
+  inCatalogue         Boolean             @default(true) @map("in_catalogue")
+  inWholesale         Boolean             @default(false) @map("in_wholesale")
+  inFurnished         Boolean             @default(false) @map("in_furnished")
+  inSemiFurnished     Boolean             @default(false) @map("in_semi_furnished")
+  catalogPriceFrom    Int?                @map("catalog_price_from")
+  catalogPriceUnit    String?             @map("catalog_price_unit")
+  catalogPriceIsFrom  Boolean             @default(false) @map("catalog_price_is_from")
+  moq                 Int?
+  moqUnit             String?             @map("moq_unit")
+  furnishedPriceMode  FurnishedPriceMode? @map("furnished_price_mode")
+  furnishedPrice      Int?                @map("furnished_price")
+  stock               Int?
+  shippingNote        String?             @map("shipping_note")
+  dispatchDays        Int?                @map("dispatch_days")
+  semiBasePrice       Int?                @map("semi_base_price")
+  semiPolishPrice     Int?                @map("semi_polish_price")
+  semiPolishExtraDays Int?                @map("semi_polish_extra_days")
+  hsnCode             String?             @map("hsn_code")
+  gstRatePct          Decimal?            @map("gst_rate_pct") @db.Decimal(5, 2)
+  weightKg            Decimal?            @map("weight_kg") @db.Decimal(8, 2)
+  archivedAt          DateTime?           @map("archived_at")
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+  images              ProductImage[]
+  tags                ProductTag[]
+  enquiries           Enquiry[]
+  orderItems          OrderItem[]
+  quoteItems          QuoteItem[]
+
+  @@index([status, inCatalogue, createdAt])
+  @@index([categoryId])
+  @@index([archivedAt])
+  @@map("products")
+}
+
+model ProductImage {
+  id         String   @id @default(cuid())
+  productId  String   @map("product_id")
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  storageKey String   @map("storage_key")
+  alt        String   @default("")
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+model Tag {
+  id         String       @id @default(cuid())
+  name       String
+  slug       String       @unique
+  tone       ChipTone     @default(gold)
+  showOnCard Boolean      @default(true) @map("show_on_card")
+  sortOrder  Int          @default(0) @map("sort_order")
+  isActive   Boolean      @default(true) @map("is_active")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+  products   ProductTag[]
+
+  @@map("tags")
+}
+
+model ProductTag {
+  productId String  @map("product_id")
+  tagId     String  @map("tag_id")
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([productId, tagId])
+  @@index([tagId])
+  @@map("product_tags")
+}
+
+model Banner {
+  id        String          @id @default(cuid())
+  placement BannerPlacement
+  title     String
+  subtitle  String?
+  highlight String?
+  imageKey  String?         @map("image_key")
+  videoKey  String?         @map("video_key")
+  ctaLabel  String?         @map("cta_label")
+  ctaHref   String?         @map("cta_href")
+  sortOrder Int             @default(0) @map("sort_order")
+  isActive  Boolean         @default(true) @map("is_active")
+  startsAt  DateTime?       @map("starts_at")
+  endsAt    DateTime?       @map("ends_at")
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  @@index([placement, isActive, sortOrder])
+  @@map("banners")
+}
+
+model Faq {
+  id        String   @id @default(cuid())
+  question  String
+  answer    String
+  page      FaqPage
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([page, isActive, sortOrder])
+  @@map("faqs")
+}
+
+enum StaffRole {
+  ADMIN
+  EMPLOYEE
+
+  @@map("staff_role")
+}
+
+enum StaffTeam {
+  CARVING
+  POLISHING
+  ASSEMBLY
+  CUTTING
+  PACKING
+
+  @@map("staff_team")
+}
+
+enum AccountStatus {
+  ACTIVE
+  DEACTIVATED
+
+  @@map("account_status")
+}
+
+enum ResetOwner {
+  STAFF
+  BUYER
+
+  @@map("reset_owner")
+}
+
+enum EnquiryType {
+  QUOTE
+  PRODUCT
+  CUSTOM
+  OTHER
+
+  @@map("enquiry_type")
+}
+
+enum EnquiryStatus {
+  NEW
+  REPLIED
+  CLOSED
+
+  @@map("enquiry_status")
+}
+
+enum NotificationChannel {
+  EMAIL
+  WHATSAPP
+
+  @@map("notification_channel")
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+  SKIPPED
+
+  @@map("notification_status")
+}
+
+enum ActorType {
+  STAFF
+  BUYER
+  SYSTEM
+  PUBLIC
+
+  @@map("actor_type")
+}
+
+model User {
+  id                 String           @id @default(cuid())
+  name               String
+  phone              String           @unique
+  email              String?          @unique
+  staffCode          String           @unique @map("staff_code")
+  passwordHash       String           @map("password_hash")
+  role               StaffRole        @default(EMPLOYEE)
+  team               StaffTeam?
+  status             AccountStatus    @default(ACTIVE)
+  mustChangePassword Boolean          @default(true) @map("must_change_password")
+  sessionVersion     Int              @default(0) @map("session_version")
+  failedLoginCount   Int              @default(0) @map("failed_login_count")
+  lockedUntil        DateTime?        @map("locked_until")
+  lastLoginAt        DateTime?        @map("last_login_at")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+  handledEnquiries   Enquiry[]
+  editedPages        Page[]
+  createdOrders      Order[]
+  assignedWork       WorkItem[]       @relation("WorkAssignee")
+  allocatedWork      WorkItem[]       @relation("WorkAllocator")
+  buyerDecisions     WholesaleBuyer[] @relation("BuyerStatusChangedBy")
+  quotesAnswered     QuoteRequest[]   @relation("QuoteQuotedBy")
+  editedStories      Story[]
+
+  @@index([role, status])
+  @@map("staff_users")
+}
+
+model PasswordResetToken {
+  id        String     @id @default(cuid())
+  ownerType ResetOwner @map("owner_type")
+  ownerId   String     @map("owner_id")
+  tokenHash String     @unique @map("token_hash")
+  expiresAt DateTime   @map("expires_at")
+  usedAt    DateTime?  @map("used_at")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@index([ownerType, ownerId])
+  @@map("password_reset_tokens")
+}
+
+model Enquiry {
+  id               String        @id @default(cuid())
+  refNo            String        @unique @map("ref_no")
+  type             EnquiryType
+  name             String
+  phone            String
+  email            String?
+  city             String?
+  productId        String?       @map("product_id")
+  product          Product?      @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName      String?       @map("product_name")
+  quantity         String?
+  message          String
+  whatsappOptIn    Boolean       @default(false) @map("whatsapp_opt_in")
+  status           EnquiryStatus @default(NEW)
+  sourcePage       String?       @map("source_page")
+  adminNote        String?       @map("admin_note")
+  handledById      String?       @map("handled_by_id")
+  handledBy        User?         @relation(fields: [handledById], references: [id], onDelete: SetNull)
+  repliedAt        DateTime?     @map("replied_at")
+  convertedOrderId String?       @unique @map("converted_order_id")
+  convertedOrder   Order?        @relation(fields: [convertedOrderId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("enquiries")
+}
+
+model Counter {
+  name  String @id
+  value Int    @default(0)
+
+  @@map("counters")
+}
+
+model NotificationLog {
+  id          String              @id @default(cuid())
+  channel     NotificationChannel
+  to          String
+  template    String
+  subject     String?
+  status      NotificationStatus
+  error       String?
+  relatedType String?             @map("related_type")
+  relatedId   String?             @map("related_id")
+  bodyHtml    String?             @map("body_html")
+  bodyText    String?             @map("body_text")
+  resentAt    DateTime?           @map("resent_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  @@index([relatedType, relatedId])
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("notification_logs")
+}
+
+model AuditLog {
+  id        String    @id @default(cuid())
+  actorType ActorType @map("actor_type")
+  actorId   String?   @map("actor_id")
+  actorName String?   @map("actor_name")
+  entity    String
+  entityId  String    @map("entity_id")
+  action    String
+  before    Json?
+  after     Json?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([entity, entityId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model RateLimit {
+  key         String
+  windowStart DateTime @map("window_start")
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+  @@map("rate_limits")
+}
+
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  source         String?
+  confirmedAt    DateTime? @map("confirmed_at")
+  unsubscribedAt DateTime? @map("unsubscribed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@map("newsletter_subscribers")
+}
+
+enum OrderKind {
+  CATALOG
+  FREE_ORDER
+  WHOLESALE
+
+  @@map("order_kind")
+}
+
+enum OrderSource {
+  WEBSITE
+  PHONE
+  WHATSAPP
+  WORKSHOP
+  ENQUIRY
+  QUOTE
+
+  @@map("order_source")
+}
+
+enum OrderStatus {
+  RECEIVED
+  CONFIRMED
+  IN_PRODUCTION
+  READY_TO_SHIP
+  SHIPPED
+  DELIVERED
+  CANCELLED
+
+  @@map("order_status")
+}
+
+enum PaymentStatus {
+  NOT_ONLINE
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+enum ItemCategory {
+  FURNISHED
+  SEMI_FURNISHED
+  FREE
+  WHOLESALE
+
+  @@map("item_category")
+}
+
+enum DeliveryMethod {
+  SHIP
+  PICKUP
+
+  @@map("delivery_method")
+}
+
+enum OrderEventType {
+  CREATED
+  STATUS_CHANGED
+  PRICING_UPDATED
+  SHIPMENT_UPDATED
+  NOTE_ADDED
+  FILE_ADDED
+  LINK_ENABLED
+  LINK_DISABLED
+  LINK_REGENERATED
+  LINK_SENT
+  LINK_REQUESTED
+  CANCELLED
+  REOPENED
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+  PAYMENT_REFUNDED
+  WORK_ALLOCATED
+  WORK_UPDATED
+  WORK_REMOVED
+
+  @@map("order_event_type")
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  email     String?
+  city      String?
+  pin       String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  orders    Order[]
+
+  @@map("customers")
+}
+
+model Order {
+  id                String          @id @default(cuid())
+  orderNo           String          @unique @map("order_no")
+  kind              OrderKind
+  source            OrderSource
+  title             String
+  customerId        String          @map("customer_id")
+  customer          Customer        @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  contactName       String          @map("contact_name")
+  contactPhone      String          @map("contact_phone")
+  contactEmail      String?         @map("contact_email")
+  buyerId           String?         @map("buyer_id")
+  buyer             WholesaleBuyer? @relation(fields: [buyerId], references: [id], onDelete: SetNull)
+  quoteRequestId    String?         @unique @map("quote_request_id")
+  quoteRequest      QuoteRequest?   @relation(fields: [quoteRequestId], references: [id], onDelete: SetNull)
+  status            OrderStatus     @default(RECEIVED)
+  statusChangedAt   DateTime        @default(now()) @map("status_changed_at")
+  cancelledAt       DateTime?       @map("cancelled_at")
+  cancelReason      String?         @map("cancel_reason")
+  deliveryMethod    DeliveryMethod  @default(SHIP) @map("delivery_method")
+  addressLine       String?         @map("address_line")
+  city              String?
+  state             String?
+  pin               String?
+  gstin             String?
+  subtotal          Int             @default(0)
+  shippingFee       Int             @default(0) @map("shipping_fee")
+  total             Int             @default(0)
+  paymentStatus     PaymentStatus   @default(NOT_ONLINE) @map("payment_status")
+  quotedPrice       Int?            @map("quoted_price")
+  advanceReceived   Int             @default(0) @map("advance_received")
+  neededBy          DateTime?       @map("needed_by") @db.Date
+  promisedReadyDate DateTime?       @map("promised_ready_date") @db.Date
+  courierName       String?         @map("courier_name")
+  trackingNumber    String?         @map("tracking_number")
+  shippedAt         DateTime?       @map("shipped_at")
+  deliveredAt       DateTime?       @map("delivered_at")
+  holdExpiresAt     DateTime?       @map("hold_expires_at")
+  paidAt            DateTime?       @map("paid_at")
+  budgetRange       String?         @map("budget_range")
+  whatsappOptIn     Boolean         @default(false) @map("whatsapp_opt_in")
+  createdById       String?         @map("created_by_id")
+  createdBy         User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt         DateTime        @default(now()) @map("created_at")
+  updatedAt         DateTime        @updatedAt @map("updated_at")
+  items             OrderItem[]
+  attachments       Attachment[]
+  events            OrderEvent[]
+  notes             OrderNote[]
+  trackingLinks     TrackingLink[]
+  workItems         WorkItem[]
+  payments          Payment[]
+  enquiry           Enquiry?
+
+  @@index([status, createdAt])
+  @@index([customerId])
+  @@index([buyerId])
+  @@index([kind])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String       @id @default(cuid())
+  orderId     String       @map("order_id")
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?      @map("product_id")
+  product     Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  category    ItemCategory
+  productName String       @map("product_name")
+  productSlug String?      @map("product_slug")
+  quantity    Int          @default(1)
+  unitPrice   Int?         @map("unit_price")
+  polish      Boolean?
+  polishPrice Int?         @map("polish_price")
+  lineTotal   Int?         @map("line_total")
+  itemType    String?      @map("item_type")
+  description String?
+  width       Decimal?     @db.Decimal(10, 2)
+  height      Decimal?     @db.Decimal(10, 2)
+  depth       Decimal?     @db.Decimal(10, 2)
+  sizeUnit    String?      @map("size_unit")
+  sizeText    String?      @map("size_text")
+  hsnCode     String?      @map("hsn_code")
+  gstRatePct  Decimal?     @map("gst_rate_pct") @db.Decimal(5, 2)
+  wood        String?
+  finish      String?
+  sortOrder   Int          @default(0) @map("sort_order")
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([category])
+  @@map("order_items")
+}
+
+model Attachment {
+  id                String        @id @default(cuid())
+  orderId           String?       @map("order_id")
+  order             Order?        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  workItemId        String?       @map("work_item_id")
+  workItem          WorkItem?     @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  workUpdateId      String?       @map("work_update_id")
+  workUpdate        WorkUpdate?   @relation(fields: [workUpdateId], references: [id], onDelete: Cascade)
+  quoteRequestId    String?       @map("quote_request_id")
+  quoteRequest      QuoteRequest? @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+  key               String        @unique
+  fileName          String        @map("file_name")
+  contentType       String        @map("content_type")
+  sizeBytes         Int           @map("size_bytes")
+  uploadedByType    ActorType     @map("uploaded_by_type")
+  uploadedById      String?       @map("uploaded_by_id")
+  visibleToCustomer Boolean       @default(false) @map("visible_to_customer")
+  visibleToEmployee Boolean       @default(true) @map("visible_to_employee")
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  @@index([orderId])
+  @@index([workItemId])
+  @@index([workUpdateId])
+  @@index([quoteRequestId])
+  @@map("attachments")
+}
+
+model OrderEvent {
+  id               String         @id @default(cuid())
+  orderId          String         @map("order_id")
+  order            Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type             OrderEventType
+  fromStatus       OrderStatus?   @map("from_status")
+  toStatus         OrderStatus?   @map("to_status")
+  message          String
+  actorType        ActorType      @map("actor_type")
+  actorId          String?        @map("actor_id")
+  actorName        String?        @map("actor_name")
+  notifiedCustomer Boolean        @default(false) @map("notified_customer")
+  createdAt        DateTime       @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+model OrderNote {
+  id                String   @id @default(cuid())
+  orderId           String   @map("order_id")
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  body              String
+  visibleToCustomer Boolean  @default(false) @map("visible_to_customer")
+  sentOnWhatsapp    Boolean  @default(false) @map("sent_on_whatsapp")
+  authorId          String?  @map("author_id")
+  authorName        String   @map("author_name")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("order_notes")
+}
+
+model TrackingLink {
+  id           String    @id @default(cuid())
+  orderId      String    @map("order_id")
+  order        Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  token        String    @unique
+  isActive     Boolean   @default(true) @map("is_active")
+  revokedAt    DateTime? @map("revoked_at")
+  openCount    Int       @default(0) @map("open_count")
+  lastOpenedAt DateTime? @map("last_opened_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  @@index([orderId, createdAt])
+  @@map("tracking_links")
+}
+
+enum WorkStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+
+  @@map("work_status")
+}
+
+enum WorkPriority {
+  HIGH
+  NORMAL
+  LOW
+
+  @@map("work_priority")
+}
+
+model WorkItem {
+  id            String       @id @default(cuid())
+  orderId       String       @map("order_id")
+  order         Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  title         String
+  assigneeId    String       @map("assignee_id")
+  assignee      User         @relation("WorkAssignee", fields: [assigneeId], references: [id], onDelete: Restrict)
+  priority      WorkPriority @default(NORMAL)
+  dueDate       DateTime?    @map("due_date") @db.Date
+  status        WorkStatus   @default(NOT_STARTED)
+  instructions  String?
+  allocatedById String?      @map("allocated_by_id")
+  allocatedBy   User?        @relation("WorkAllocator", fields: [allocatedById], references: [id], onDelete: SetNull)
+  startedAt     DateTime?    @map("started_at")
+  completedAt   DateTime?    @map("completed_at")
+  sortOrder     Int          @default(0) @map("sort_order")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+  updates       WorkUpdate[]
+  attachments   Attachment[]
+
+  @@index([assigneeId, status])
+  @@index([orderId])
+  @@index([status, dueDate])
+  @@map("work_items")
+}
+
+model WorkUpdate {
+  id          String       @id @default(cuid())
+  workItemId  String       @map("work_item_id")
+  workItem    WorkItem     @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  status      WorkStatus
+  note        String?
+  authorId    String?      @map("author_id")
+  authorName  String       @map("author_name")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  attachments Attachment[]
+
+  @@index([workItemId, createdAt])
+  @@map("work_updates")
+}
+
+enum PaymentProvider {
+  RAZORPAY
+  SIMULATOR
+
+  @@map("payment_provider")
+}
+
+enum PaymentRecordStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+
+  @@map("payment_record_status")
+}
+
+model Payment {
+  id                String              @id @default(cuid())
+  orderId           String              @map("order_id")
+  order             Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          PaymentProvider
+  providerOrderId   String              @unique @map("provider_order_id")
+  providerPaymentId String?             @unique @map("provider_payment_id")
+  signature         String?
+  amount            Int
+  method            String?
+  status            PaymentRecordStatus @default(CREATED)
+  failureReason     String?             @map("failure_reason")
+  refundNote        String?             @map("refund_note")
+  raw               Json?
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+model Page {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  body        String
+  updatedById String?  @map("updated_by_id")
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("pages")
+}
+
+enum BuyerStatus {
+  PENDING
+  APPROVED
+  ON_HOLD
+  DEACTIVATED
+  REJECTED
+
+  @@map("buyer_status")
+}
+
+enum BusinessType {
+  INTERIOR_FIRM
+  DEALER_RETAILER
+  CONTRACTOR_BUILDER
+  CARPENTER
+  OTHER
+
+  @@map("business_type")
+}
+
+enum QuoteStatus {
+  DRAFT
+  NEW
+  QUOTED
+  WON
+  CLOSED
+
+  @@map("quote_status")
+}
+
+enum ReplyChannel {
+  EMAIL_WHATSAPP
+  EMAIL
+  PHONE
+
+  @@map("reply_channel")
+}
+
+enum QuoteSendVia {
+  EMAIL_WHATSAPP
+  EMAIL
+
+  @@map("quote_send_via")
+}
+
+model WholesaleBuyer {
+  id                String         @id @default(cuid())
+  businessName      String         @map("business_name")
+  businessType      BusinessType   @map("business_type")
+  gstin             String?
+  cityState         String         @map("city_state")
+  address           String?
+  interests         String[]       @default([])
+  contactName       String         @map("contact_name")
+  mobile            String         @unique
+  email             String         @unique
+  passwordHash      String         @map("password_hash")
+  note              String?
+  termsAcceptedAt   DateTime       @map("terms_accepted_at")
+  status            BuyerStatus    @default(PENDING)
+  statusChangedAt   DateTime?      @map("status_changed_at")
+  statusChangedById String?        @map("status_changed_by_id")
+  statusChangedBy   User?          @relation("BuyerStatusChangedBy", fields: [statusChangedById], references: [id], onDelete: SetNull)
+  approvedAt        DateTime?      @map("approved_at")
+  sessionVersion    Int            @default(0) @map("session_version")
+  failedLoginCount  Int            @default(0) @map("failed_login_count")
+  lockedUntil       DateTime?      @map("locked_until")
+  lastActiveAt      DateTime?      @map("last_active_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  quotes            QuoteRequest[]
+  orders            Order[]
+
+  @@index([status, createdAt])
+  @@map("wholesale_buyers")
+}
+
+model QuoteRequest {
+  id               String         @id @default(cuid())
+  quoteNo          String?        @unique @map("quote_no")
+  buyerId          String         @map("buyer_id")
+  buyer            WholesaleBuyer @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  status           QuoteStatus    @default(DRAFT)
+  buyerNote        String?        @map("buyer_note")
+  deliveryLocation String?        @map("delivery_location")
+  requiredBy       DateTime?      @map("required_by") @db.Date
+  replyChannel     ReplyChannel   @default(EMAIL_WHATSAPP) @map("reply_channel")
+  adminNote        String?        @map("admin_note")
+  validUntil       DateTime?      @map("valid_until") @db.Date
+  sendVia          QuoteSendVia   @default(EMAIL_WHATSAPP) @map("send_via")
+  total            Int?
+  sentAt           DateTime?      @map("sent_at")
+  quotedAt         DateTime?      @map("quoted_at")
+  quotedById       String?        @map("quoted_by_id")
+  quotedBy         User?          @relation("QuoteQuotedBy", fields: [quotedById], references: [id], onDelete: SetNull)
+  wonAt            DateTime?      @map("won_at")
+  closedAt         DateTime?      @map("closed_at")
+  createdAt        DateTime       @default(now()) @map("created_at")
+  updatedAt        DateTime       @updatedAt @map("updated_at")
+  items            QuoteItem[]
+  attachments      Attachment[]
+  order            Order?
+
+  @@index([status, sentAt])
+  @@index([buyerId, status])
+  @@map("quote_requests")
+}
+
+model QuoteItem {
+  id             String       @id @default(cuid())
+  quoteRequestId String       @map("quote_request_id")
+  quoteRequest   QuoteRequest @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+  productId      String?      @map("product_id")
+  product        Product?     @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName    String       @map("product_name")
+  spec           String?
+  moq            Int?
+  unit           String?
+  retailPrice    Int?         @map("retail_price")
+  quantity       Int
+  unitPrice      Int?         @map("unit_price")
+  lineTotal      Int?         @map("line_total")
+  sortOrder      Int          @default(0) @map("sort_order")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  @@unique([quoteRequestId, productId])
+  @@index([productId])
+  @@map("quote_items")
+}
+
+model Story {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  category    String
+  readMinutes Int       @default(4) @map("read_minutes")
+  excerpt     String
+  body        String
+  coverKey    String?   @map("cover_key")
+  isPublished Boolean   @default(false) @map("is_published")
+  publishedAt DateTime? @map("published_at")
+  updatedById String?   @map("updated_by_id")
+  updatedBy   User?     @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([isPublished, publishedAt])
+  @@map("stories")
+}

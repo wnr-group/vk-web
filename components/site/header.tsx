@@ -1,30 +1,55 @@
 import Link from "next/link";
-import { Container } from "@/components/ui/primitives";
+import { ArrowPill } from "@/components/ui/arrow-pill";
+import { Icon } from "@/components/ui/icons";
+import type { BannerView } from "@/lib/services/content";
+import type { Contact } from "@/lib/validation/settings";
+import { CartLink } from "@/components/shop/cart-link";
+import { AnnouncementBar } from "./announcement-bar";
+import { BrandLogo } from "./brand-logo";
+import { DesktopNav } from "./desktop-nav";
+import { HeaderShell } from "./header-shell";
+import { MobileMenu } from "./mobile-menu";
 
-const LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/admin", label: "Admin" },
-];
+const iconClass =
+  "size-11 items-center justify-center rounded-full text-bark no-underline transition-colors hover:bg-sand-2";
 
-export function Header() {
+export function SiteHeader({
+  ticker,
+  contact,
+  logoUrl,
+}: {
+  ticker: BannerView[];
+  contact: Contact;
+  logoUrl: string | null;
+}) {
   return (
-    <header className="border-b border-line bg-plate">
-      <Container className="flex h-16 items-center justify-between">
-        <Link href="/" className="text-lg font-extrabold tracking-tight text-brand">
-          VK
-        </Link>
-        <nav aria-label="Main">
-          <ul className="flex gap-6 text-sm font-medium text-ink-soft">
-            {LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href} className="hover:text-brand">
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </Container>
-    </header>
+    <>
+      <AnnouncementBar items={ticker} contact={contact} />
+      <HeaderShell>
+        <BrandLogo logoUrl={logoUrl} />
+        <DesktopNav />
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <Link
+            href="/wholesale/login"
+            aria-label="Wholesale account"
+            className={`${iconClass} hidden sm:inline-flex nav:hidden 2xl:inline-flex`}
+          >
+            <Icon name="user" />
+          </Link>
+          <Link
+            href="/products"
+            aria-label="Search products"
+            className={`${iconClass} inline-flex`}
+          >
+            <Icon name="search" />
+          </Link>
+          <CartLink className={`${iconClass} relative inline-flex`} />
+          <ArrowPill href="/contact" tone="gold" className="ml-2.5 max-md:hidden">
+            Get a Quote
+          </ArrowPill>
+          <MobileMenu contact={contact} />
+        </div>
+      </HeaderShell>
+    </>
   );
 }

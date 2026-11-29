@@ -2,32 +2,56 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
-type Size = "sm" | "md" | "lg";
+export type ButtonVariant = "gold" | "dark" | "line" | "onDark" | "whatsapp" | "danger" | "text";
+export type ButtonSize = "sm" | "md";
 
-const base = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50";
+const base =
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border font-semibold leading-tight no-underline transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50";
 
-const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-deep",
-  secondary: "border border-ink/15 bg-white text-ink hover:border-ink",
-  ghost: "text-ink hover:bg-paper",
-  danger: "border border-danger/40 text-danger hover:bg-danger hover:text-white",
+const variants: Record<ButtonVariant, string> = {
+  gold: "border-gold bg-gold text-espresso hover:bg-gold-hover hover:border-gold-hover",
+  dark: "border-wood bg-wood text-cream hover:bg-espresso hover:border-espresso hover:text-white",
+  line: "border-line-strong bg-white text-espresso hover:border-wood",
+  onDark: "border-gold bg-transparent text-on-dark-strong hover:bg-white/5 hover:text-white",
+  whatsapp:
+    "border-whatsapp bg-whatsapp text-white hover:bg-whatsapp-hover hover:border-whatsapp-hover",
+  danger: "border-danger-line bg-white text-danger hover:border-danger",
+  text: "border-transparent bg-transparent !px-1 text-gold-text hover:text-wood",
 };
 
-const sizes: Record<Size, string> = {
-  sm: "h-9 px-4 text-[0.8rem]",
-  md: "h-11 px-6 text-[0.875rem]",
-  lg: "h-13 px-8 text-[0.95rem]",
+const sizes: Record<ButtonSize, string> = {
+  sm: "min-h-9 px-3.5 text-sm",
+  md: "min-h-11 px-5 text-[15px]",
 };
 
-export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
-  return clsx(base, variants[variant], sizes[size], className);
+type StyleProps = { variant?: ButtonVariant; size?: ButtonSize; block?: boolean };
+
+export function buttonClass(
+  { variant = "gold", size = "md", block }: StyleProps = {},
+  className?: string,
+) {
+  return clsx(base, variants[variant], sizes[size], block && "w-full", className);
 }
 
-export function Button({ variant, size, className, ...props }: ComponentProps<"button"> & { variant?: Variant; size?: Size }) {
-  return <button className={buttonClass(variant, size, className)} {...props} />;
+export function Button({
+  variant,
+  size,
+  block,
+  className,
+  type = "button",
+  ...props
+}: ComponentProps<"button"> & StyleProps) {
+  return (
+    <button type={type} className={buttonClass({ variant, size, block }, className)} {...props} />
+  );
 }
 
-export function ButtonLink({ variant, size, className, ...props }: ComponentProps<typeof Link> & { variant?: Variant; size?: Size }) {
-  return <Link className={buttonClass(variant, size, className)} {...props} />;
+export function ButtonLink({
+  variant,
+  size,
+  block,
+  className,
+  ...props
+}: ComponentProps<typeof Link> & StyleProps) {
+  return <Link className={buttonClass({ variant, size, block }, className)} {...props} />;
 }

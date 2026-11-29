@@ -4,7 +4,13 @@ import { PrismaClient } from "@prisma/client";
 import { connection } from "next/server";
 
 function createPrisma() {
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL, idleTimeoutMillis: 300_000, max: 5 }) });
+  return new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString: process.env.DATABASE_URL,
+      idleTimeoutMillis: 300_000,
+      max: 5,
+    }),
+  });
 }
 
 const globalForPrisma = globalThis as unknown as { __prisma?: PrismaClient };

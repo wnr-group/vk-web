@@ -1,26 +1,37 @@
-import Link from "next/link";
-import { Suspense } from "react";
-import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { staffLogout } from "@/app/staff/actions";
+import { requireAdminPage } from "@/lib/auth/staff";
+import { countPendingBuyers } from "@/lib/services/buyers";
+import { countNewEnquiries } from "@/lib/services/enquiries";
+import { orderStatusCounts } from "@/lib/services/orders";
+import { countNewQuotes } from "@/lib/services/quotes";
+import { getSiteSettings } from "@/lib/services/settings";
+import { ROLE_LABELS } from "@/lib/validation/staff";
 
-export default function PanelLayout({ children }: LayoutProps<"/admin">) {
+export const instant = false;
+
+export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
+  const staff = await requireAdminPage();
+  const [settings, newEnquiries, newQuotes, pendingBuyers, orderCounts] = await Promise.all([
+    getSiteSettings(),
+    countNewEnquiries(),
+    countNewQuotes(),
+    countPendingBuyers(),
+    orderStatusCounts(),
+  ]);
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <aside className="border-b border-line bg-plate px-4 py-4 lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:border-b-0 lg:border-r lg:py-7">
-        <div className="mb-4 flex items-center justify-between lg:mb-8 lg:block">
-          <Link href="/admin" className="text-lg font-extrabold text-brand">
-            VK Admin
-          </Link>
-          <Link href="/" className="text-xs text-muted hover:text-brand lg:mt-4 lg:block">
-            View site ↗
-          </Link>
-        </div>
-        <Suspense fallback={<div className="h-10 lg:h-24" />}>
-          <AdminNav />
-        </Suspense>
-      </aside>
-      <div className="min-w-0 flex-1">
-        <div className="mx-auto max-w-6xl px-4 py-8 lg:px-8 lg:py-10">{children}</div>
-      </div>
+      <AdminSidebar
+        user={{ name: staff.name, roleLabel: ROLE_LABELS[staff.role] }}
+        logoUrl={settings.images.logo}
+        badges={{
+          "/admin/quotes": newEnquiries + newQuotes,
+          "/admin/buyers": pendingBuyers,
+          "/admin/orders": orderCounts.RECEIVED ?? 0,
+        }}
+        logoutAction={staffLogout}
+      />
+      <main className="flex min-w-0 flex-1 flex-col">{children}</main>
     </div>
   );
 }

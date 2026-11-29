@@ -1,22 +1,40 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
+import { getSiteSettings } from "@/lib/services/settings";
+import { site } from "@/lib/site";
 import "./globals.css";
 
-const sans = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  display: "swap",
+  axes: ["opsz"],
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: { default: "VK", template: "%s | VK" },
-  description: "VK web",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { images } = await getSiteSettings();
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: `${site.brand} — ${site.tagline}`, template: `%s | ${site.brand}` },
+    description: site.description,
+    icons: images.logo ? { icon: images.logo, apple: images.logo } : undefined,
+    openGraph: {
+      siteName: site.brand,
+      locale: "en_IN",
+      type: "website",
+      images: images.logo ? [images.logo] : [],
+    },
+  };
+}
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = { themeColor: "#2b1810" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} antialiased`}>
+    <html lang="en-IN" className={`${inter.variable} ${fraunces.variable}`}>
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );

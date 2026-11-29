@@ -14,7 +14,15 @@
     "db:deploy": "node --env-file=.env.local ./node_modules/prisma/build/index.js migrate deploy",
     "db:generate": "prisma generate",
     "db:studio": "node --env-file=.env.local ./node_modules/prisma/build/index.js studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "db:seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.ts",
+    "supabase:start": "npx -y supabase@3.4.0 start -x realtime,edge-runtime,logflare,vector,supavisor,mailpit",
+    "supabase:stop": "npx -y supabase@3.4.0 stop",
+    "supabase:status": "npx -y supabase@3.4.0 status",
+    "staff:create": "tsx --env-file-if-exists=.env.local scripts/staff.ts",
+    "test:e2e": "sh scripts/e2e.sh",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -40,17 +48,17 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^24.19.2",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.186.0",
-    "better-sqlite3": "^13.0.3",
     "cheerio": "^1.2.0",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
+    "prettier": "3.6.2",
+    "prettier-plugin-tailwindcss": "0.6.14",
     "prisma": "^7.10.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
@@ -58,7 +66,8 @@
     "vitest": "^5.0.5"
   },
   "allowScripts": {
-    "@prisma/engines@7.10.0": true,
-    "better-sqlite3@12.11.1": true
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true,
+    "esbuild@0.28.2": true
   }
 }
