@@ -21,6 +21,11 @@ export async function readSession(kind: SessionKind): Promise<SessionPayload | n
   return session ? { sub: session.sub, v: session.v, role: session.role } : null;
 }
 
+export async function sessionRemembered(kind: SessionKind) {
+  const session = await verifySession(kind, (await cookies()).get(SESSION_COOKIES[kind])?.value);
+  return session?.remember ?? false;
+}
+
 export async function clearSession(kind: SessionKind) {
   (await cookies()).delete(SESSION_COOKIES[kind]);
 }

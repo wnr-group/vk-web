@@ -69,11 +69,28 @@ async function Confirmed({
         <span className="flex size-16 items-center justify-center rounded-full bg-success text-white">
           <Icon name="check" size="l" />
         </span>
-        <h1 className="text-[30px] sm:text-[38px]">Payment received — thank you, {firstName}!</h1>
-        <p className="text-[17px] text-muted">
-          Order <strong className="text-espresso">{order.orderNo}</strong> is confirmed. A receipt
-          and your private tracking link are on their way by WhatsApp and email.
-        </p>
+        {order.status === "CANCELLED" ? (
+          <>
+            <h1 className="text-[30px] sm:text-[38px]">
+              Payment received — we’ll contact you, {firstName}
+            </h1>
+            <p className="text-[17px] text-muted">
+              Order <strong className="text-espresso">{order.orderNo}</strong> could not be
+              confirmed because the hold on it had ended. VK will call or WhatsApp you today to
+              confirm a replacement or refund your payment in full.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="text-[30px] sm:text-[38px]">
+              Payment received — thank you, {firstName}!
+            </h1>
+            <p className="text-[17px] text-muted">
+              Order <strong className="text-espresso">{order.orderNo}</strong> is confirmed. A
+              receipt and your private tracking link are on their way by WhatsApp and email.
+            </p>
+          </>
+        )}
         <div className="flex flex-wrap justify-center gap-2">
           <Chip tone={order.paymentStatus === "PAID" ? "ok" : "mute"}>
             Payment: {order.paymentStatus === "PAID" ? "Paid" : "Refunded"} ·{" "}

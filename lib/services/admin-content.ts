@@ -3,8 +3,8 @@ import type { BannerPlacement, FaqPage, Prisma } from "@prisma/client";
 import { updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { mediaUrl } from "@/lib/media";
-import { BUCKETS, removeFiles } from "@/lib/storage";
 import { recordAudit } from "./audit";
+import { removeUnusedMedia } from "./media-cleanup";
 
 export async function saveSetting(key: string, value: Prisma.InputJsonValue, actorId: string) {
   const before = await prisma.setting.findUnique({ where: { key } });
@@ -58,15 +58,7 @@ export type BannerInput = {
 };
 
 async function removeIfUnused(key: string | null | undefined) {
-  if (!key) return;
-  const [banners, settings, products] = await Promise.all([
-    prisma.banner.count({ where: { OR: [{ imageKey: key }, { videoKey: key }] } }),
-    prisma.setting.findMany({ where: { key: "site.images" } }),
-    prisma.productImage.count({ where: { storageKey: key } }),
-  ]);
-  const inSettings = settings.some((s) => JSON.stringify(s.value).includes(`"${key}"`));
-  if (!banners && !products && !inSettings)
-    await removeFiles(BUCKETS.media, [key]).catch((e) => console.error("cleanup failed", e));
+  await removeUnusedMedia([key]);
 }
 
 export async function saveBanner(id: string | null, input: BannerInput, actorId: string) {
@@ -111,7 +103,7 @@ export async function deleteBanner(id: string, actorId: string) {
     action: "deleted",
     before: { title: banner.title, placement: banner.placement, imageKey: banner.imageKey },
   });
-  await removeIfUnused(banner.imageKey);
+  await removeUnusedMedia([banner.imageKey, banner.videoKey]);
   updateTag("banners");
 }
 

@@ -1,5 +1,5 @@
 import { Table, Td, Th } from "@/components/ui/table";
-import { formatRupees } from "@/lib/format";
+import { formatRupeesExact } from "@/lib/format";
 
 type Line = {
   id: string;
@@ -36,10 +36,10 @@ export function QuoteLinesTable({ lines, priced }: { lines: Line[]; priced: bool
             </Td>
             <Td>
               {priced && l.unitPrice != null
-                ? `${formatRupees(l.unitPrice)}${perUnit(l.unit)}`
+                ? `${formatRupeesExact(l.unitPrice)}${perUnit(l.unit)}`
                 : "—"}
             </Td>
-            <Td>{priced && l.lineTotal != null ? formatRupees(l.lineTotal) : "—"}</Td>
+            <Td>{priced && l.lineTotal != null ? formatRupeesExact(l.lineTotal) : "—"}</Td>
           </tr>
         ))}
       </tbody>

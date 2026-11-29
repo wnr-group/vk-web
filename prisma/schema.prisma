@@ -539,6 +539,7 @@ model Order {
   shippedAt         DateTime?       @map("shipped_at")
   deliveredAt       DateTime?       @map("delivered_at")
   holdExpiresAt     DateTime?       @map("hold_expires_at")
+  invoiceSeller     Json?           @map("invoice_seller")
   paidAt            DateTime?       @map("paid_at")
   budgetRange       String?         @map("budget_range")
   whatsappOptIn     Boolean         @default(false) @map("whatsapp_opt_in")
@@ -873,6 +874,7 @@ model QuoteRequest {
   total            Int?
   sentAt           DateTime?      @map("sent_at")
   quotedAt         DateTime?      @map("quoted_at")
+  pricesSentAt     DateTime?      @map("prices_sent_at")
   quotedById       String?        @map("quoted_by_id")
   quotedBy         User?          @relation("QuoteQuotedBy", fields: [quotedById], references: [id], onDelete: SetNull)
   wonAt            DateTime?      @map("won_at")

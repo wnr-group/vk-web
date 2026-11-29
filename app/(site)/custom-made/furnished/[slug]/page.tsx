@@ -11,12 +11,15 @@ import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
 import { Container, PhotoPlaceholder } from "@/components/ui/primitives";
 import { formatRupees } from "@/lib/format";
-import { getShopSettings } from "@/lib/services/shop";
+import { getShopSettings, releaseExpiredHolds } from "@/lib/services/shop";
 import { getLiveStock, getShopProduct } from "@/lib/services/shop-catalog";
 import { getSiteSettings } from "@/lib/services/settings";
 import { whatsappWithText } from "@/lib/site";
 
-const liveStock = cache(getLiveStock);
+const liveStock = cache(async (productId: string) => {
+  await releaseExpiredHolds();
+  return getLiveStock(productId);
+});
 
 export async function generateMetadata({
   params,

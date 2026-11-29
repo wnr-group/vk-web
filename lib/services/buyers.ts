@@ -1,7 +1,7 @@
 import "server-only";
-import type { BuyerStatus, Prisma } from "@prisma/client";
+import { Prisma, type BuyerStatus } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
-import { afterFailedLogin, CLEARED_LOCK, isLocked } from "@/lib/auth/lockout";
+import { CLEARED_LOCK, FAILED_ATTEMPT, isLocked, lockData, shouldLock } from "@/lib/auth/lockout";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/db";
 import {
@@ -14,6 +14,7 @@ import {
 import { normalizeIndianMobile } from "@/lib/phone";
 import type { BuyerRegisterInput } from "@/lib/validation/wholesale";
 import { BUSINESS_TYPE_LABELS, loginBlockFor, type BuyerLoginBlock } from "@/lib/wholesale";
+import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { adminNotifyEmails, sendEmail } from "./mailer";
 import { consumeResetToken, issueResetToken } from "./password-reset";
@@ -73,70 +74,83 @@ export async function registerBuyer(input: BuyerRegisterInput, origin: string) {
     );
 
   const passwordHash = await hashPassword(input.password);
-  const buyer = await prisma.$transaction(async (tx) => {
-    const created = await tx.wholesaleBuyer.create({
-      data: {
-        businessName: input.businessName,
-        businessType: input.businessType,
-        gstin: input.gstin,
-        cityState: input.cityState,
-        address: input.address,
-        interests: input.interests,
-        contactName: input.contactName,
-        mobile: input.mobile,
-        email: input.email,
-        passwordHash,
-        note: input.note,
-        termsAcceptedAt: new Date(),
-      },
-    });
-    await recordAudit(
-      {
-        actorType: "BUYER",
-        actorId: created.id,
-        actorName: created.contactName,
-        entity: "buyer",
-        entityId: created.id,
-        action: "registered",
-        after: {
-          businessName: created.businessName,
-          businessType: created.businessType,
-          cityState: created.cityState,
-          email: created.email,
-          mobile: created.mobile,
-          interests: created.interests,
+  const buyer = await prisma
+    .$transaction(async (tx) => {
+      const created = await tx.wholesaleBuyer.create({
+        data: {
+          businessName: input.businessName,
+          businessType: input.businessType,
+          gstin: input.gstin,
+          cityState: input.cityState,
+          address: input.address,
+          interests: input.interests,
+          contactName: input.contactName,
+          mobile: input.mobile,
+          email: input.email,
+          passwordHash,
+          note: input.note,
+          termsAcceptedAt: new Date(),
         },
-      },
-      tx,
-    );
-    return created;
-  });
+      });
+      await recordAudit(
+        {
+          actorType: "BUYER",
+          actorId: created.id,
+          actorName: created.contactName,
+          entity: "buyer",
+          entityId: created.id,
+          action: "registered",
+          after: {
+            businessName: created.businessName,
+            businessType: created.businessType,
+            cityState: created.cityState,
+            email: created.email,
+            mobile: created.mobile,
+            interests: created.interests,
+          },
+        },
+        tx,
+      );
+      return created;
+    })
+    .catch((error: unknown) => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        const field = String(error.meta?.target ?? "").includes("mobile") ? "mobile" : "email";
+        throw new BuyerConflictError(
+          field,
+          `An account with this ${field === "mobile" ? "mobile" : "email"} already exists. Log in instead.`,
+        );
+      }
+      throw error;
+    });
 
-  const data = {
-    businessName: buyer.businessName,
-    businessType: BUSINESS_TYPE_LABELS[buyer.businessType],
-    contactName: buyer.contactName,
-    mobile: buyer.mobile,
-    email: buyer.email,
-    cityState: buyer.cityState,
-    gstin: buyer.gstin,
-    interests: await interestNames(buyer.interests),
-    note: buyer.note,
-  };
-  await Promise.all([
-    sendEmail({
-      to: buyer.email,
-      email: buyerApplicationReceived(data),
-      template: "buyer-application-received",
-      related: { type: "buyer", id: buyer.id },
-    }),
-    sendEmail({
-      to: await adminNotifyEmails(),
-      email: buyerApplicationToVk({ ...data, adminUrl: `${origin}/admin/buyers` }),
-      template: "buyer-application-to-vk",
-      related: { type: "buyer", id: buyer.id },
-    }),
-  ]);
+  await afterCommit("buyer application emails", async () => {
+    const data = {
+      businessName: buyer.businessName,
+      businessType: BUSINESS_TYPE_LABELS[buyer.businessType],
+      contactName: buyer.contactName,
+      mobile: buyer.mobile,
+      email: buyer.email,
+      cityState: buyer.cityState,
+      gstin: buyer.gstin,
+      interests: await interestNames(buyer.interests),
+      note: buyer.note,
+    };
+    await Promise.all([
+      sendEmail({
+        to: buyer.email,
+        email: buyerApplicationReceived(data),
+        template: "buyer-application-received",
+        related: { type: "buyer", id: buyer.id },
+      }),
+      sendEmail({
+        to: await adminNotifyEmails(),
+        email: buyerApplicationToVk({ ...data, adminUrl: `${origin}/admin/buyers` }),
+        template: "buyer-application-to-vk",
+        related: { type: "buyer", id: buyer.id },
+      }),
+    ]);
+  });
   return buyer;
 }
 
@@ -164,9 +178,13 @@ export async function authenticateBuyer(
   const valid = await verifyPassword(password, buyer?.passwordHash);
   if (!buyer || !valid) {
     if (buyer) {
-      const next = afterFailedLogin(buyer.failedLoginCount);
-      await prisma.wholesaleBuyer.update({ where: { id: buyer.id }, data: next.data });
-      if (next.locked) {
+      const { failedLoginCount } = await prisma.wholesaleBuyer.update({
+        where: { id: buyer.id },
+        data: FAILED_ATTEMPT,
+        select: { failedLoginCount: true },
+      });
+      if (shouldLock(failedLoginCount)) {
+        await prisma.wholesaleBuyer.update({ where: { id: buyer.id }, data: lockData() });
         await recordAudit({
           actorType: "SYSTEM",
           entity: "buyer",
@@ -183,6 +201,13 @@ export async function authenticateBuyer(
   await prisma.wholesaleBuyer.update({
     where: { id: buyer.id },
     data: { ...CLEARED_LOCK, lastActiveAt: new Date() },
+  });
+  await recordAudit({
+    actorType: "BUYER",
+    actorId: buyer.id,
+    entity: "buyer",
+    entityId: buyer.id,
+    action: "login",
   });
   return { ok: true, buyer: { id: buyer.id, sessionVersion: buyer.sessionVersion } };
 }
@@ -317,32 +342,34 @@ export async function setBuyerStatus(
     return row;
   });
 
-  const related = { type: "buyer", id };
-  if (status === "APPROVED") {
-    await sendEmail({
-      to: buyer.email,
-      email: buyerApproved({
-        contactName: buyer.contactName,
-        businessName: buyer.businessName,
-        loginUrl: `${origin}/wholesale/login`,
-      }),
-      template: "buyer-approved",
-      related,
-    });
-  } else if (buyer.status === "PENDING" || buyer.status === "APPROVED") {
-    const { contact } = await getSiteSettings();
-    await sendEmail({
-      to: buyer.email,
-      email: buyerNotApproved({
-        contactName: buyer.contactName,
-        businessName: buyer.businessName,
-        status,
-        phone: contact.phoneShort,
-      }),
-      template: "buyer-not-approved",
-      related,
-    });
-  }
+  await afterCommit("buyer status email", async () => {
+    const related = { type: "buyer", id };
+    if (status === "APPROVED") {
+      await sendEmail({
+        to: buyer.email,
+        email: buyerApproved({
+          contactName: buyer.contactName,
+          businessName: buyer.businessName,
+          loginUrl: `${origin}/wholesale/login`,
+        }),
+        template: "buyer-approved",
+        related,
+      });
+    } else if (buyer.status === "PENDING" || buyer.status === "APPROVED") {
+      const { contact } = await getSiteSettings();
+      await sendEmail({
+        to: buyer.email,
+        email: buyerNotApproved({
+          contactName: buyer.contactName,
+          businessName: buyer.businessName,
+          status,
+          phone: contact.phoneShort,
+        }),
+        template: "buyer-not-approved",
+        related,
+      });
+    }
+  });
   return updated;
 }
 

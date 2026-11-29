@@ -2,11 +2,12 @@ import "server-only";
 import { Prisma, type QuoteStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { quoteRequestCopy, quoteRequestToVk, quoteSentToBuyer } from "@/lib/emails/wholesale";
-import { formatRupees } from "@/lib/format";
+import { formatRupeesExact } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { newTrackingToken } from "@/lib/token";
 import type { QuotePricesInput, QuoteSubmitInput } from "@/lib/validation/wholesale";
 import { quoteSummary } from "@/lib/wholesale";
+import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { nextNumber } from "./counter";
 import { adminNotifyEmails, sendEmail } from "./mailer";
@@ -17,6 +18,7 @@ import { moqLabel, wholesaleWhere } from "./wholesale-catalogue";
 export class QuoteError extends Error {}
 
 const MAX_LINES = 40;
+const MAX_AMOUNT = 2_000_000_000;
 
 const itemInclude = {
   orderBy: { sortOrder: "asc" },
@@ -64,7 +66,12 @@ export async function quoteListCount(buyerId: string) {
 
 async function draftFor(tx: Prisma.TransactionClient, buyerId: string) {
   const existing = await tx.quoteRequest.findFirst({ where: { buyerId, status: "DRAFT" } });
-  return existing ?? tx.quoteRequest.create({ data: { buyerId } });
+  if (existing) {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM quote_requests WHERE id = ${existing.id} AND status = 'DRAFT' FOR UPDATE`;
+    if (locked.length) return existing;
+  }
+  return tx.quoteRequest.create({ data: { buyerId } });
 }
 
 export async function addToQuoteList(buyerId: string, productId: string, quantity: number) {
@@ -132,7 +139,10 @@ export async function removeFromQuoteList(buyerId: string, productId: string) {
   });
   if (!item) return;
   await prisma.$transaction(async (tx) => {
-    await tx.quoteItem.delete({ where: { id: item.id } });
+    const removed = await tx.quoteItem.deleteMany({
+      where: { id: item.id, quoteRequest: { buyerId, status: "DRAFT" } },
+    });
+    if (removed.count === 0) return;
     await recordAudit(
       {
         actorType: "BUYER",
@@ -167,6 +177,24 @@ export async function submitQuoteRequest(
     throw new QuoteError("Your quote list is empty. Add products from the catalogue first.");
   const quantities = new Map(input.lines.map((l) => [l.productId, l.quantity]));
   const files = await verifyOrderFiles(input.files);
+  const available = new Set(
+    (
+      await prisma.product.findMany({
+        where: {
+          AND: [
+            wholesaleWhere,
+            { id: { in: draft.items.map((i) => i.productId!).filter(Boolean) } },
+          ],
+        },
+        select: { id: true },
+      })
+    ).map((p) => p.id),
+  );
+  const gone = draft.items.filter((i) => !i.productId || !available.has(i.productId));
+  if (gone.length)
+    throw new QuoteError(
+      `${gone.map((i) => i.productName).join(", ")} ${gone.length === 1 ? "is" : "are"} no longer in the wholesale range. Remove ${gone.length === 1 ? "it" : "them"} and send again.`,
+    );
   const products = await prisma.product.findMany({
     where: { id: { in: draft.items.map((i) => i.productId!).filter(Boolean) } },
     select: {
@@ -182,6 +210,11 @@ export async function submitQuoteRequest(
   const now = new Date();
 
   const quote = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.quoteRequest.updateMany({
+      where: { id: draft.id, status: "DRAFT" },
+      data: { status: "NEW" },
+    });
+    if (claimed.count === 0) throw new QuoteError("This quote request was already sent.");
     const quoteNo = await nextNumber(tx, "quote");
     for (const item of draft.items) {
       const product = item.productId ? byId.get(item.productId) : undefined;
@@ -247,35 +280,37 @@ export async function submitQuoteRequest(
     label: i.productName,
     quantity: `${i.quantity} ${i.unit ?? ""}`.trim(),
   }));
-  const related = { type: "quote", id: quote.id };
-  await Promise.all([
-    sendEmail({
-      to: await adminNotifyEmails(),
-      email: quoteRequestToVk({
-        quoteNo: quote.quoteNo!,
-        businessName: buyer.businessName,
-        contactName: buyer.contactName,
-        mobile: buyer.mobile,
-        cityState: buyer.cityState,
-        note: quote.buyerNote,
-        lines,
-        adminUrl: `${origin}/admin/quotes/${quote.quoteNo}`,
+  await afterCommit("quote request emails", async () => {
+    const related = { type: "quote", id: quote.id };
+    await Promise.all([
+      sendEmail({
+        to: await adminNotifyEmails(),
+        email: quoteRequestToVk({
+          quoteNo: quote.quoteNo!,
+          businessName: buyer.businessName,
+          contactName: buyer.contactName,
+          mobile: buyer.mobile,
+          cityState: buyer.cityState,
+          note: quote.buyerNote,
+          lines,
+          adminUrl: `${origin}/admin/quotes/${quote.quoteNo}`,
+        }),
+        template: "quote-request-to-vk",
+        related,
       }),
-      template: "quote-request-to-vk",
-      related,
-    }),
-    sendEmail({
-      to: buyer.email,
-      email: quoteRequestCopy({
-        quoteNo: quote.quoteNo!,
-        contactName: buyer.contactName,
-        lines,
-        quotesUrl: `${origin}/wholesale/quotes?no=${quote.quoteNo}`,
+      sendEmail({
+        to: buyer.email,
+        email: quoteRequestCopy({
+          quoteNo: quote.quoteNo!,
+          contactName: buyer.contactName,
+          lines,
+          quotesUrl: `${origin}/wholesale/quotes?no=${quote.quoteNo}`,
+        }),
+        template: "quote-request-copy",
+        related,
       }),
-      template: "quote-request-copy",
-      related,
-    }),
-  ]);
+    ]);
+  });
   return quote.quoteNo!;
 }
 
@@ -408,9 +443,13 @@ export async function saveQuotePrices(
 ) {
   const quote = await prisma.quoteRequest.findFirst({
     where: { quoteNo, status: { not: "DRAFT" } },
-    include: { items: true, buyer: true },
+    include: { items: true, buyer: true, order: { select: { orderNo: true } } },
   });
   if (!quote) throw new QuoteError("This quote no longer exists.");
+  if (quote.order)
+    throw new QuoteError(
+      `This quote is already order ${quote.order.orderNo}. Change prices on the order.`,
+    );
   const prices = new Map(input.prices.map((p) => [p.itemId, p.unitPrice]));
   const priced = quote.items.map((i) => {
     const unitPrice = prices.has(i.id) ? prices.get(i.id)! : i.unitPrice;
@@ -419,9 +458,19 @@ export async function saveQuotePrices(
   if (send && priced.some((i) => i.unitPrice == null))
     throw new QuoteError("Enter a unit price for every product before sending.");
   if (send && !input.validUntil) throw new QuoteError("Choose how long the prices are valid.");
+  if (
+    send &&
+    input.validUntil &&
+    input.validUntil < new Date(new Date().toISOString().slice(0, 10))
+  )
+    throw new QuoteError("“Valid until” is in the past. Choose today or a later date.");
+  if (priced.some((i) => (i.lineTotal ?? 0) > MAX_AMOUNT))
+    throw new QuoteError("One line total is too large. Check the unit price and quantity.");
   const total = priced.every((i) => i.lineTotal != null)
     ? priced.reduce((n, i) => n + i.lineTotal!, 0)
     : null;
+  if (total != null && total > MAX_AMOUNT)
+    throw new QuoteError("The quote total is too large. Split it into separate quotes.");
   const now = new Date();
 
   await prisma.$transaction(async (tx) => {
@@ -441,6 +490,7 @@ export async function saveQuotePrices(
           ? {
               status: quote.status === "NEW" ? "QUOTED" : quote.status,
               quotedAt: now,
+              pricesSentAt: now,
               quotedById: actorId,
             }
           : {}),
@@ -470,21 +520,22 @@ export async function saveQuotePrices(
     );
   });
 
-  if (send) {
-    await sendEmail({
-      to: quote.buyer.email,
-      email: quoteSentToBuyer({
-        quoteNo,
-        contactName: quote.buyer.contactName,
-        total: total == null ? "—" : formatRupees(total),
-        note: input.note,
-        validUntil: input.validUntil,
-        quotesUrl: `${origin}/wholesale/quotes?no=${quoteNo}`,
+  if (send)
+    await afterCommit("quote sent email", () =>
+      sendEmail({
+        to: quote.buyer.email,
+        email: quoteSentToBuyer({
+          quoteNo,
+          contactName: quote.buyer.contactName,
+          total: total == null ? "—" : formatRupeesExact(total),
+          note: input.note,
+          validUntil: input.validUntil,
+          quotesUrl: `${origin}/wholesale/quotes?no=${quoteNo}`,
+        }),
+        template: "quote-sent",
+        related: { type: "quote", id: quote.id },
       }),
-      template: "quote-sent",
-      related: { type: "quote", id: quote.id },
-    });
-  }
+    );
   return { email: quote.buyer.email };
 }
 
@@ -495,9 +546,16 @@ export async function setQuoteStatus(
 ) {
   const quote = await prisma.quoteRequest.findFirst({
     where: { quoteNo, status: { not: "DRAFT" } },
+    include: { order: { select: { orderNo: true } } },
   });
   if (!quote) throw new QuoteError("This quote no longer exists.");
   if (quote.status === status) return;
+  if (quote.order)
+    throw new QuoteError(
+      `This quote is already order ${quote.order.orderNo}; its status can't change.`,
+    );
+  if ((status === "QUOTED" || status === "WON") && !quote.pricesSentAt)
+    throw new QuoteError("Send the quote with prices first, then mark it Quoted or Won.");
   const now = new Date();
   await prisma.$transaction(async (tx) => {
     await tx.quoteRequest.update({

@@ -18,7 +18,7 @@ export type BannerView = {
 export async function getBanners(placement: BannerPlacement): Promise<BannerView[]> {
   "use cache";
   cacheTag("banners");
-  cacheLife("hours");
+  cacheLife("minutes");
   const now = new Date();
   const rows = await prisma.banner.findMany({
     where: {

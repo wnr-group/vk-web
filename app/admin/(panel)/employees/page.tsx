@@ -44,6 +44,14 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/admin/
       />
       <PageBody className="lg:flex-row lg:items-start">
         <div className="min-w-0 flex-[999_1_560px]">
+          {sp.error === "last-admin" && (
+            <p
+              role="alert"
+              className="mb-3 rounded-[10px] border border-danger-line bg-chip-bad px-4 py-3 text-sm text-danger"
+            >
+              There must always be at least one active admin. Make someone else an admin first.
+            </p>
+          )}
           <Table>
             <thead>
               <tr>

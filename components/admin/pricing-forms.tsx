@@ -65,6 +65,7 @@ export function FurnishedPricingForm({ rows }: { rows: FurnishedPriceRow[] }) {
                 />
               </Td>
               <Td>
+                <input type="hidden" name={`stockWas:${r.id}`} value={r.stock} />
                 <input
                   name={`stock:${r.id}`}
                   defaultValue={r.stock}

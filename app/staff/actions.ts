@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { clearSession, createSession } from "@/lib/auth/session";
+import { clearSession, createSession, sessionRemembered } from "@/lib/auth/session";
 import { getCurrentStaff, homeFor } from "@/lib/auth/staff";
 import { checked, failure, fieldErrors, success, text, type FormState } from "@/lib/forms";
 import { clientIp, siteOrigin } from "@/lib/security/request";
@@ -21,9 +21,11 @@ import {
 } from "@/lib/validation/staff";
 
 function safeNext(value: string) {
-  return value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/staff")
-    ? value
-    : null;
+  if (!value.startsWith("/") || value.startsWith("//") || /[\\\u0000-\u001f]/.test(value))
+    return null;
+  const url = new URL(value, "http://local.invalid");
+  if (url.origin !== "http://local.invalid" || url.pathname.startsWith("/staff")) return null;
+  return `${url.pathname}${url.search}`;
 }
 
 const LOGIN_ERRORS = {
@@ -90,11 +92,11 @@ export async function changePassword(_prev: FormState, form: FormData): Promise<
     return failure("Your current password is not correct.", {
       fieldErrors: { current: "Your current password is not correct" },
     });
-  await createSession("staff", {
-    sub: result.user.id,
-    v: result.user.sessionVersion,
-    role: result.user.role,
-  });
+  await createSession(
+    "staff",
+    { sub: result.user.id, v: result.user.sessionVersion, role: result.user.role },
+    await sessionRemembered("staff"),
+  );
   redirect(homeFor(result.user.role));
 }
 

@@ -35,7 +35,21 @@ async function Invoice({ params, searchParams }: PageProps<"/orders/[orderNo]/in
     if (staff?.role !== "ADMIN") notFound();
   }
 
-  const shop = await getShopSettings();
+  const current = await getShopSettings();
+  const saved = (order.invoiceSeller ?? {}) as Partial<{
+    legalName: string;
+    gstin: string | null;
+    address: string;
+    state: string;
+    shippingGstRatePct: number;
+  }>;
+  const shop = {
+    legalName: saved.legalName ?? current.legalName,
+    gstin: saved.gstin !== undefined ? saved.gstin : current.gstin,
+    address: saved.address ?? current.address,
+    state: saved.state ?? current.state,
+    defaultGstRatePct: saved.shippingGstRatePct ?? current.defaultGstRatePct,
+  };
   const sameState = order.deliveryMethod === "PICKUP" || order.state === shop.state;
   const invoice = buildInvoice(
     [

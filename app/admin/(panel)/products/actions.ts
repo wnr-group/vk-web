@@ -8,6 +8,7 @@ import {
   setProductArchived,
   setProductStatus,
   SlugTakenError,
+  StockChangedError,
 } from "@/lib/services/admin-catalog";
 import { productSchema } from "@/lib/validation/product";
 
@@ -65,12 +66,16 @@ export async function saveProductAction(
       return failure("Please fix the highlighted fields.", {
         fieldErrors: fieldErrors(parsed.error),
       });
-    const product = await saveProduct(id, parsed.data, admin.id);
+    const was = text(form, "stockWas");
+    const stockWas = /^\d+$/.test(was) ? Number(was) : null;
+    const product = await saveProduct(id, parsed.data, admin.id, stockWas);
     savedId = product.id;
   } catch (error) {
     if (error instanceof NotAuthorisedError) return failure(error.message);
     if (error instanceof SlugTakenError)
       return failure(error.message, { fieldErrors: { slug: error.message } });
+    if (error instanceof StockChangedError)
+      return failure(error.message, { fieldErrors: { stock: error.message } });
     throw error;
   }
   if (!id) redirect(`/admin/products/${savedId}?created=1`);

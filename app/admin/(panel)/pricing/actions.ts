@@ -8,6 +8,7 @@ import { saveSetting } from "@/lib/services/admin-content";
 import {
   saveFurnishedPricing,
   saveSemiPricing,
+  StockChangedError,
   type FurnishedRow,
   type SemiRow,
 } from "@/lib/services/admin-pricing";
@@ -39,7 +40,8 @@ async function guarded(run: () => Promise<FormState>): Promise<FormState> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof NotAuthorisedError) return failure(error.message);
+    if (error instanceof NotAuthorisedError || error instanceof StockChangedError)
+      return failure(error.message);
     throw error;
   }
 }
@@ -53,7 +55,14 @@ export async function saveFurnishedAction(_prev: FormState, form: FormData): Pro
       const mode = text(form, `mode:${id}`) === "QUOTE" ? "QUOTE" : "FIXED";
       const price = money(form, `price:${id}`, name, errors);
       if (mode === "FIXED" && price == null) errors.push(`${name}: a fixed price is needed`);
-      return { id, mode, price, stock: int(form, `stock:${id}`, name, errors) };
+      return {
+        id,
+        name,
+        mode,
+        price,
+        stock: int(form, `stock:${id}`, name, errors),
+        stockWas: int(form, `stockWas:${id}`, name, errors),
+      };
     });
     if (errors.length) return failure(errors.slice(0, 4).join(" · "));
     await saveFurnishedPricing(rows, admin.id);

@@ -20,6 +20,13 @@ describe("order status changes", () => {
     expect(checkStatusChange("SHIPPED", "READY_TO_SHIP").ok).toBe(true);
   });
 
+  it("locks delivered orders except a step back to Shipped", () => {
+    expect(checkStatusChange("DELIVERED", "SHIPPED").ok).toBe(true);
+    expect(checkStatusChange("DELIVERED", "RECEIVED").ok).toBe(false);
+    expect(checkStatusChange("DELIVERED", "IN_PRODUCTION").ok).toBe(false);
+    expect(checkStatusChange("CANCELLED", "RECEIVED").ok).toBe(false);
+  });
+
   it("blocks no-op, cancelled and direct-cancel changes", () => {
     expect(checkStatusChange("CONFIRMED", "CONFIRMED").ok).toBe(false);
     expect(checkStatusChange("CANCELLED", "CONFIRMED").ok).toBe(false);

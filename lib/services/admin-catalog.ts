@@ -5,9 +5,9 @@ import { catalogPriceLabel, parseFilterGroups } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { mediaUrl } from "@/lib/media";
 import { slugify } from "@/lib/slug";
-import { BUCKETS, removeFiles } from "@/lib/storage";
 import type { ProductInput } from "@/lib/validation/product";
 import { recordAudit } from "./audit";
+import { removeUnusedMedia } from "./media-cleanup";
 
 export const ADMIN_PRODUCT_TABS = {
   all: "All products",
@@ -156,7 +156,20 @@ export class SlugTakenError extends Error {
   }
 }
 
-export async function saveProduct(id: string | null, input: ProductInput, actorId: string) {
+export class StockChangedError extends Error {
+  constructor() {
+    super(
+      "Stock changed while you were editing (a customer may have bought it). Reload and try again.",
+    );
+  }
+}
+
+export async function saveProduct(
+  id: string | null,
+  input: ProductInput,
+  actorId: string,
+  stockWas: number | null = null,
+) {
   const existing = id
     ? await prisma.product.findUnique({ where: { id }, include: { images: true } })
     : null;
@@ -206,8 +219,20 @@ export async function saveProduct(id: string | null, input: ProductInput, actorI
   };
 
   const saved = await prisma.$transaction(async (tx) => {
+    const newStock = data.stock;
+    const stockChanged = existing ? newStock !== stockWas : true;
+    if (existing && !stockChanged) delete (data as { stock?: number | null }).stock;
     const product = existing
-      ? await tx.product.update({ where: { id: existing.id }, data })
+      ? await tx.product
+          .update({
+            where: stockChanged ? { id: existing.id, stock: stockWas } : { id: existing.id },
+            data,
+          })
+          .catch((error: unknown) => {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025")
+              throw new StockChangedError();
+            throw error;
+          })
       : await tx.product.create({ data });
     await tx.productImage.deleteMany({ where: { productId: product.id } });
     if (input.images.length) {
@@ -242,17 +267,7 @@ export async function saveProduct(id: string | null, input: ProductInput, actorI
 
   const kept = new Set(input.images.map((i) => i.key));
   const orphans = (existing?.images ?? []).map((i) => i.storageKey).filter((k) => !kept.has(k));
-  const stillUsed = orphans.length
-    ? await prisma.productImage.findMany({
-        where: { storageKey: { in: orphans } },
-        select: { storageKey: true },
-      })
-    : [];
-  const removable = orphans.filter((k) => !stillUsed.some((u) => u.storageKey === k));
-  if (removable.length)
-    await removeFiles(BUCKETS.media, removable).catch((e) =>
-      console.error("orphan cleanup failed", e),
-    );
+  await removeUnusedMedia(orphans);
 
   revalidateCatalog([
     saved.slug,

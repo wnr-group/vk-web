@@ -1,4 +1,5 @@
 import "server-only";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { recordAudit } from "./audit";
 import { revalidateCatalog } from "./admin-catalog";
@@ -51,21 +52,38 @@ export async function lastPricingChange(channel: PricingChannel | "freeOrder") {
 
 export type FurnishedRow = {
   id: string;
+  name: string;
   mode: "FIXED" | "QUOTE";
   price: number | null;
   stock: number | null;
+  stockWas: number | null;
 };
+
+export class StockChangedError extends Error {}
 export type SemiRow = { id: string; base: number; polish: number; extraDays: number | null };
 
 export async function saveFurnishedPricing(rows: FurnishedRow[], actorId: string) {
   const slugs = await prisma.$transaction(async (tx) => {
     const updated: string[] = [];
     for (const r of rows) {
-      const p = await tx.product.update({
-        where: { id: r.id },
-        data: { furnishedPriceMode: r.mode, furnishedPrice: r.price, stock: r.stock },
-        select: { slug: true },
-      });
+      const stockChanged = r.stock !== r.stockWas;
+      const p = await tx.product
+        .update({
+          where: stockChanged ? { id: r.id, stock: r.stockWas } : { id: r.id },
+          data: {
+            furnishedPriceMode: r.mode,
+            furnishedPrice: r.price,
+            ...(stockChanged ? { stock: r.stock } : {}),
+          },
+          select: { slug: true },
+        })
+        .catch((error: unknown) => {
+          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025")
+            throw new StockChangedError(
+              `${r.name}: stock changed while you were editing (a customer may have bought it). Reload and try again.`,
+            );
+          throw error;
+        });
       updated.push(p.slug);
     }
     await recordAudit(

@@ -76,6 +76,7 @@ export function BuyerLoginForm({ notice }: { notice: string | null }) {
           activity.
         </p>
       </div>
+      <Turnstile />
       <SubmitButton block disabled={pending}>
         {pending ? "Logging in…" : "Log in to wholesale"}
       </SubmitButton>

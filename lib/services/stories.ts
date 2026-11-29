@@ -3,6 +3,7 @@ import { cacheLife, cacheTag, updateTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { mediaUrl } from "@/lib/media";
 import { recordAudit } from "./audit";
+import { removeUnusedMedia } from "./media-cleanup";
 
 export type StoryCard = {
   slug: string;
@@ -101,6 +102,8 @@ export async function saveStory(id: string | null, input: StoryInput, actorId: s
       : undefined,
     after: { title: story.title, slug: story.slug, isPublished: story.isPublished },
   });
+  if (before?.coverKey && before.coverKey !== story.coverKey)
+    await removeUnusedMedia([before.coverKey]);
   updateTag("stories");
   if (before && before.slug !== story.slug) updateTag(`story:${before.slug}`);
   updateTag(`story:${story.slug}`);
@@ -117,6 +120,7 @@ export async function deleteStory(id: string, actorId: string) {
     action: "deleted",
     before: { title: story.title, slug: story.slug, coverKey: story.coverKey },
   });
+  await removeUnusedMedia([story.coverKey]);
   updateTag("stories");
   updateTag(`story:${story.slug}`);
 }

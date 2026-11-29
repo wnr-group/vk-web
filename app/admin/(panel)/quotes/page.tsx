@@ -71,7 +71,7 @@ export default async function QuotesPage({ searchParams }: PageProps<"/admin/quo
             q={q}
             statusParam={typeof sp.status === "string" ? sp.status : undefined}
             rangeParam={typeof sp.range === "string" ? sp.range : undefined}
-            page={Math.max(1, Number(sp.page) || 1)}
+            page={Math.max(1, Math.floor(Number(sp.page)) || 1)}
           />
         )}
       </PageBody>

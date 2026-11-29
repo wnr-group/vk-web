@@ -91,12 +91,5 @@ export async function upsertCustomer(
       },
     });
   }
-  return tx.customer.update({
-    where: { id: existing.id },
-    data: {
-      email: existing.email ?? data.email,
-      city: existing.city ?? data.city,
-      pin: existing.pin ?? data.pin,
-    },
-  });
+  return existing;
 }

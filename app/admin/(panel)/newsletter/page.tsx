@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Newsletter" };
 
 export default async function NewsletterPage({ searchParams }: PageProps<"/admin/newsletter">) {
   await requireAdminPage();
-  const page = Math.max(1, Number((await searchParams).page) || 1);
+  const page = Math.max(1, Math.floor(Number((await searchParams).page)) || 1);
   const { items, total, pageCount } = await listSubscribers(page);
   return (
     <>

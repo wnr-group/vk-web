@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { workCompletedToVk } from "@/lib/emails/templates";
 import { WORK_STATUS_LABELS, startOfIstWeek, isDueOrLate } from "@/lib/work";
 import type { WorkItemInput, WorkUpdateInput } from "@/lib/validation/work";
+import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { adminNotifyEmails, sendEmail } from "./mailer";
 import { verifyOrderFiles } from "./order-files";
@@ -110,9 +111,11 @@ function workSnapshot(
 export async function updateWorkItem(id: string, input: WorkItemInput, actor: OrderActor) {
   const item = await prisma.workItem.findUnique({
     where: { id },
-    include: { assignee: { select: { name: true } } },
+    include: { assignee: { select: { name: true } }, order: { select: { status: true } } },
   });
   if (!item) throw new OrderActionError("This job no longer exists.");
+  if (item.order.status === "CANCELLED")
+    throw new OrderActionError("This order is cancelled. Reopen it before changing its work.");
   const employee =
     item.assigneeId === input.assigneeId
       ? { name: item.assignee.name }
@@ -141,13 +144,21 @@ export async function updateWorkItem(id: string, input: WorkItemInput, actor: Or
 export async function removeWorkItem(id: string, actor: OrderActor) {
   const item = await prisma.workItem.findUnique({
     where: { id },
-    include: { assignee: { select: { name: true } } },
+    include: { assignee: { select: { name: true } }, order: { select: { status: true } } },
   });
   if (!item) return;
+  if (item.order.status === "CANCELLED")
+    throw new OrderActionError("This order is cancelled. Reopen it before changing its work.");
   if (item.status !== "NOT_STARTED")
     throw new OrderActionError("Only jobs that haven't started can be removed.");
   await prisma.$transaction(async (tx) => {
-    await tx.workItem.delete({ where: { id } });
+    const removed = await tx.workItem.deleteMany({
+      where: { id, status: "NOT_STARTED", startedAt: null, updates: { none: {} } },
+    });
+    if (removed.count === 0)
+      throw new OrderActionError(
+        "The employee has already started or updated this job, so it can't be removed. Reassign it instead.",
+      );
     await tx.orderEvent.create({
       data: eventData(
         item.orderId,
@@ -183,7 +194,6 @@ export async function listAllWork(filters: WorkBoardFilters) {
         assignee: { select: { name: true } },
       },
       orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
-      take: 500,
     }),
     prisma.workItem.groupBy({ by: ["status"], where, _count: true }),
   ]);
@@ -257,7 +267,7 @@ export async function listMyWork(
 
 export async function getMyWorkItem(id: string, staffId: string) {
   return prisma.workItem.findFirst({
-    where: { id, assigneeId: staffId },
+    where: { AND: [OPEN_ORDER, { id, assigneeId: staffId }] },
     include: {
       order: {
         select: {
@@ -298,6 +308,10 @@ export async function saveWorkUpdate(
   const files = await verifyOrderFiles(input.files);
   const now = new Date();
   const actor: OrderActor = { type: "STAFF", id: staff.id, name: staff.name };
+  const firstCompletion =
+    statusChanged &&
+    input.status === "COMPLETED" &&
+    (await prisma.workUpdate.count({ where: { workItemId: id, status: "COMPLETED" } })) === 0;
 
   await prisma.$transaction(async (tx) => {
     const update = await tx.workUpdate.create({
@@ -324,7 +338,7 @@ export async function saveWorkUpdate(
       where: { id },
       data: {
         status: input.status,
-        startedAt: input.status !== "NOT_STARTED" && !item.startedAt ? now : undefined,
+        startedAt: input.status === "NOT_STARTED" ? null : !item.startedAt ? now : undefined,
         completedAt: input.status === "COMPLETED" ? (item.completedAt ?? now) : null,
       },
     });
@@ -352,20 +366,21 @@ export async function saveWorkUpdate(
     );
   });
 
-  if (statusChanged && input.status === "COMPLETED") {
-    await sendEmail({
-      to: await adminNotifyEmails(),
-      email: workCompletedToVk({
-        employee: staff.name,
-        title: item.title,
-        orderNo: item.order.orderNo,
-        note: input.note,
-        adminUrl: `${origin}/admin/orders/${item.order.orderNo}`,
+  if (firstCompletion)
+    await afterCommit("work completed email", async () =>
+      sendEmail({
+        to: await adminNotifyEmails(),
+        email: workCompletedToVk({
+          employee: staff.name,
+          title: item.title,
+          orderNo: item.order.orderNo,
+          note: input.note,
+          adminUrl: `${origin}/admin/orders/${item.order.orderNo}`,
+        }),
+        template: "work-completed",
+        related: { type: "order", id: item.order.id },
       }),
-      template: "work-completed",
-      related: { type: "order", id: item.order.id },
-    });
-  }
+    );
   return { status: input.status };
 }
 
@@ -375,14 +390,15 @@ export async function canEmployeeSeeAttachment(
 ) {
   if (attachment.workItemId) {
     return (
-      (await prisma.workItem.count({ where: { id: attachment.workItemId, assigneeId: staffId } })) >
-      0
+      (await prisma.workItem.count({
+        where: { AND: [OPEN_ORDER, { id: attachment.workItemId, assigneeId: staffId }] },
+      })) > 0
     );
   }
   if (attachment.orderId && attachment.visibleToEmployee) {
     return (
       (await prisma.workItem.count({
-        where: { orderId: attachment.orderId, assigneeId: staffId },
+        where: { AND: [OPEN_ORDER, { orderId: attachment.orderId, assigneeId: staffId }] },
       })) > 0
     );
   }
@@ -400,6 +416,7 @@ export async function workCountsByEmployee(now = new Date()) {
       by: ["assigneeId"],
       where: {
         status: "COMPLETED",
+        order: { status: { not: "CANCELLED" } },
         completedAt: { gte: new Date(now.getTime() - 30 * 86_400_000) },
       },
       _count: true,
