@@ -32,11 +32,7 @@ async function PayView({ params }: { params: PageProps<"/checkout/pay/[token]">[
   if (!order) notFound();
   if (order.paymentStatus === "PAID") redirect(`/checkout/confirmed?o=${token}`);
   const payment = order.payments[0];
-  if (
-    order.paymentStatus !== "PENDING" ||
-    !payment ||
-    (order.holdExpiresAt && order.holdExpiresAt < new Date())
-  )
+  if (order.paymentStatus !== "PENDING" || !payment || order.holdSecondsLeft === 0)
     redirect("/checkout?failed=1");
 
   const amount = formatRupees(order.total);
@@ -76,6 +72,7 @@ async function PayView({ params }: { params: PageProps<"/checkout/pay/[token]">[
             email: order.contactEmail,
             contact: order.contactPhone,
           }}
+          holdSeconds={order.holdSecondsLeft}
         />
       )}
       <form action={cancelPaymentAction.bind(null, token)}>

@@ -98,11 +98,12 @@ export async function removeFiles(bucket: Bucket, keys: string[]) {
   if (!res.ok) throw new Error(`Delete failed: ${res.status} ${await res.text()}`);
 }
 
-export async function fetchPublicFile(bucket: Bucket, key: string) {
+export async function fetchPublicFile(bucket: Bucket, key: string, range?: string | null) {
   const path = safeObjectPath(key);
   if (!path) return null;
   const res = await fetch(`${serverUrl()}/storage/v1/object/public/${bucket}/${path}`, {
     cache: "no-store",
+    headers: range ? { Range: range } : undefined,
   }).catch(() => null);
   return res?.ok ? res : null;
 }

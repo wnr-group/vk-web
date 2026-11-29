@@ -112,6 +112,8 @@ export function checkStatusChange(from: OrderStatus, to: OrderStatus): Transitio
   if (from === "CANCELLED")
     return { ok: false, reason: "This order is cancelled. Reopen it first." };
   if (to === "CANCELLED") return { ok: false, reason: "Use “Cancel order” and give a reason." };
+  if (from === "DELIVERED" && to !== "SHIPPED")
+    return { ok: false, reason: "This order is delivered. It can only be moved back to Shipped." };
   return { ok: true };
 }
 

@@ -11,6 +11,7 @@ import {
   paymentSecret,
   PaymentSetupError,
   simulatedPaymentId,
+  simulatorAllowed,
 } from "@/lib/payments/provider";
 import { hmacHex, verifyPaymentSignature } from "@/lib/payments/signature";
 import { ITEM_CATEGORY_LABELS } from "@/lib/orders";
@@ -24,6 +25,7 @@ import {
 } from "@/lib/shop";
 import { newTrackingToken } from "@/lib/token";
 import type { CheckoutInput } from "@/lib/validation/shop";
+import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { nextNumber } from "./counter";
 import { adminNotifyEmails, sendEmail } from "./mailer";
@@ -131,7 +133,7 @@ export async function releaseExpiredHolds() {
   for (const order of expired) await failCheckout(order.id, "Payment not completed in time");
 }
 
-async function restock(tx: Prisma.TransactionClient, orderId: string) {
+export async function restock(tx: Prisma.TransactionClient, orderId: string) {
   const items = await tx.orderItem.findMany({
     where: { orderId, category: "FURNISHED", productId: { not: null } },
     select: { productId: true, quantity: true },
@@ -171,6 +173,16 @@ export async function failCheckout(orderId: string, reason: string) {
         { type: "SYSTEM" },
       ),
     });
+    await recordAudit(
+      {
+        actorType: "SYSTEM",
+        entity: "order",
+        entityId: orderId,
+        action: "payment-failed",
+        after: { reason, stockReleased: true },
+      },
+      tx,
+    );
     return true;
   });
 }
@@ -287,6 +299,17 @@ export async function startCheckout(lines: CartLine[], input: CheckoutInput) {
         { toStatus: "RECEIVED" },
       ),
     });
+    await recordAudit(
+      {
+        actorType: "PUBLIC",
+        actorName: input.name,
+        entity: "order",
+        entityId: created.id,
+        action: "checkout-started",
+        after: { orderNo, total, lines: cart.lines.length },
+      },
+      tx,
+    );
     return created;
   });
 
@@ -331,7 +354,11 @@ export async function getCheckoutForPayment(token: string) {
       },
     },
   });
-  return link?.order ?? null;
+  if (!link?.order) return null;
+  const left = link.order.holdExpiresAt
+    ? Math.floor((link.order.holdExpiresAt.getTime() - Date.now()) / 1000)
+    : 0;
+  return { ...link.order, holdSecondsLeft: Math.max(0, left) };
 }
 
 type PaidInput = {
@@ -352,6 +379,8 @@ function findPayment(providerOrderId: string) {
 export async function markPaid(input: PaidInput & { signature: string }, origin: string) {
   const payment = await findPayment(input.providerOrderId);
   if (!payment) throw new OrderActionError("Unknown payment.");
+  if (payment.provider === "SIMULATOR" && !simulatorAllowed())
+    throw new OrderActionError("Test payments are switched off.");
   if (
     !verifyPaymentSignature(
       paymentSecret(payment.provider),
@@ -366,7 +395,7 @@ export async function markPaid(input: PaidInput & { signature: string }, origin:
 
 export async function markPaidFromWebhook(input: Omit<PaidInput, "signature">, origin: string) {
   const payment = await findPayment(input.providerOrderId);
-  if (!payment) return null;
+  if (!payment || (payment.provider === "SIMULATOR" && !simulatorAllowed())) return null;
   return applyPaid(payment, { ...input, signature: null }, origin);
 }
 
@@ -377,6 +406,30 @@ export async function recordPaymentFailure(providerOrderId: string, reason: stri
   });
 }
 
+async function reserveAgain(tx: Prisma.TransactionClient, orderId: string) {
+  const items = await tx.orderItem.findMany({
+    where: { orderId, category: "FURNISHED", productId: { not: null } },
+    select: { productId: true, quantity: true },
+  });
+  if (items.length === 0) return true;
+  const ids = items.map((i) => i.productId!);
+  const rows = await tx.$queryRaw<{ id: string; stock: number | null }[]>`
+    SELECT id, stock FROM products WHERE id = ANY(${ids}) FOR UPDATE`;
+  const stock = new Map(rows.map((r) => [r.id, r.stock]));
+  const needed = new Map<string, number>();
+  for (const i of items) needed.set(i.productId!, (needed.get(i.productId!) ?? 0) + i.quantity);
+  for (const [id, qty] of needed) {
+    const left = stock.get(id);
+    if (left !== null && left !== undefined && left < qty) return false;
+  }
+  for (const [id, qty] of needed)
+    await tx.product.updateMany({
+      where: { id, stock: { not: null } },
+      data: { stock: { decrement: qty } },
+    });
+  return true;
+}
+
 async function applyPaid(
   payment: NonNullable<Awaited<ReturnType<typeof findPayment>>>,
   { paymentId, signature, method, raw }: PaidInput,
@@ -385,7 +438,8 @@ async function applyPaid(
   if (payment.status === "PAID") return { orderId: payment.orderId, alreadyPaid: true };
 
   const now = new Date();
-  const paid = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${payment.orderId} FOR UPDATE`;
     const changed = await tx.payment.updateMany({
       where: { id: payment.id, status: { in: ["CREATED", "FAILED"] } },
       data: {
@@ -396,39 +450,71 @@ async function applyPaid(
         raw,
       },
     });
-    if (changed.count === 0) return false;
-    if (payment.order.paymentStatus === "FAILED") {
-      const items = await tx.orderItem.findMany({
-        where: { orderId: payment.orderId, category: "FURNISHED", productId: { not: null } },
-        select: { productId: true, quantity: true },
-      });
-      for (const item of items) {
-        await tx.product.updateMany({
-          where: { id: item.productId!, stock: { not: null } },
-          data: { stock: { decrement: item.quantity } },
-        });
-      }
+    if (changed.count === 0) return null;
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id: payment.orderId },
+      select: {
+        paymentStatus: true,
+        status: true,
+        events: {
+          where: { type: "CANCELLED" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { actorType: true },
+        },
+      },
+    });
+    let note: string | null = null;
+    if (order.paymentStatus === "PAID") {
+      note = "A second payment arrived for an order that was already paid — refund one of them.";
+    } else if (order.paymentStatus !== "PENDING") {
+      if (order.events[0]?.actorType === "STAFF")
+        note = "Payment arrived after VK cancelled this order — refund it or reopen the order.";
+      else if (!(await reserveAgain(tx, payment.orderId)))
+        note =
+          "Payment arrived after the hold expired and the piece is no longer in stock — refund the customer or restock.";
     }
+    const confirm = note === null;
+    const shop = await getShopSettings();
     await tx.order.update({
       where: { id: payment.orderId },
       data: {
-        paymentStatus: "PAID",
-        status: "CONFIRMED",
-        statusChangedAt: now,
-        paidAt: now,
-        holdExpiresAt: null,
-        cancelledAt: null,
-        cancelReason: null,
-        advanceReceived: payment.amount,
+        invoiceSeller: {
+          legalName: shop.legalName,
+          gstin: shop.gstin,
+          address: shop.address,
+          state: shop.state,
+          shippingGstRatePct: shop.defaultGstRatePct,
+        },
       },
+    });
+    await tx.order.update({
+      where: { id: payment.orderId },
+      data: confirm
+        ? {
+            paymentStatus: "PAID",
+            status: "CONFIRMED",
+            statusChangedAt: now,
+            paidAt: now,
+            holdExpiresAt: null,
+            cancelledAt: null,
+            cancelReason: null,
+            advanceReceived: payment.amount,
+          }
+        : {
+            paymentStatus: "PAID",
+            paidAt: now,
+            holdExpiresAt: null,
+            advanceReceived: payment.amount,
+          },
     });
     await tx.orderEvent.create({
       data: eventData(
         payment.orderId,
         "PAYMENT_RECEIVED",
-        `Payment of ${formatRupees(payment.amount)} received online (${paymentId})`,
+        `Payment of ${formatRupees(payment.amount)} received online (${paymentId})${note ? `. ${note}` : ""}`,
         { type: "SYSTEM" },
-        { fromStatus: "RECEIVED", toStatus: "CONFIRMED" },
+        confirm ? { fromStatus: order.status, toStatus: "CONFIRMED" } : {},
       ),
     });
     await recordAudit(
@@ -436,18 +522,20 @@ async function applyPaid(
         actorType: "SYSTEM",
         entity: "payment",
         entityId: payment.id,
-        action: "paid",
-        after: { paymentId },
+        action: confirm ? "paid" : "paid-needs-attention",
+        before: { orderStatus: order.status, paymentStatus: order.paymentStatus },
+        after: { paymentId, note },
       },
       tx,
     );
-    return true;
+    return { note };
   });
-  if (paid) await sendPaidEmails(payment.orderId, origin);
-  return { orderId: payment.orderId, alreadyPaid: !paid };
+  if (result)
+    await afterCommit("paid emails", () => sendPaidEmails(payment.orderId, origin, result.note));
+  return { orderId: payment.orderId, alreadyPaid: !result };
 }
 
-async function sendPaidEmails(orderId: string, origin: string) {
+async function sendPaidEmails(orderId: string, origin: string, note: string | null = null) {
   const order = await prisma.order.findUniqueOrThrow({
     where: { id: orderId },
     include: {
@@ -473,16 +561,18 @@ async function sendPaidEmails(orderId: string, origin: string) {
   };
   const related = { type: "order", id: order.id };
   await Promise.all([
-    sendEmail({
-      to: order.contactEmail,
-      email: orderReceipt(data),
-      template: "order-receipt",
-      related,
-    }),
+    note
+      ? null
+      : sendEmail({
+          to: order.contactEmail,
+          email: orderReceipt(data),
+          template: "order-receipt",
+          related,
+        }),
     sendEmail({
       to: await adminNotifyEmails(),
-      email: orderPaidToVk(data),
-      template: "order-paid-to-vk",
+      email: orderPaidToVk({ ...data, attention: note }),
+      template: note ? "order-paid-needs-attention" : "order-paid-to-vk",
       related,
     }),
   ]);
@@ -519,17 +609,25 @@ export async function markRefunded(
   });
   if (!payment) throw new OrderActionError("There is no paid online payment on this order.");
   await prisma.$transaction(async (tx) => {
-    await tx.payment.update({
-      where: { id: payment.id },
+    const changed = await tx.payment.updateMany({
+      where: { id: payment.id, status: "PAID" },
       data: { status: "REFUNDED", refundNote: note },
     });
+    if (changed.count === 0) throw new OrderActionError("This payment is already marked refunded.");
+    const order = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      select: { status: true },
+    });
+    const restocked = !["SHIPPED", "DELIVERED"].includes(order.status);
+    if (restocked) await restock(tx, orderId);
     await tx.order.update({ where: { id: orderId }, data: { paymentStatus: "REFUNDED" } });
     await tx.orderEvent.create({
-      data: eventData(orderId, "PAYMENT_REFUNDED", `Marked refunded: ${note}`, {
-        type: "STAFF",
-        id: actor.id,
-        name: actor.name,
-      }),
+      data: eventData(
+        orderId,
+        "PAYMENT_REFUNDED",
+        `Marked refunded: ${note}${restocked ? " Stock put back." : ""}`,
+        { type: "STAFF", id: actor.id, name: actor.name },
+      ),
     });
     await recordAudit(
       {
@@ -540,7 +638,7 @@ export async function markRefunded(
         entityId: orderId,
         action: "refunded",
         before: { paymentId: payment.id, status: payment.status },
-        after: { paymentId: payment.id, status: "REFUNDED", note },
+        after: { paymentId: payment.id, status: "REFUNDED", note, restocked },
       },
       tx,
     );

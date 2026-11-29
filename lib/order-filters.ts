@@ -71,7 +71,7 @@ export function parseOrderFilters(params: Params): ParsedOrderFilters {
     from: isoDate(read(params, "from")),
     to: isoDate(read(params, "to")),
     assigned: assignedFilter(read(params, "assigned")),
-    page: Math.max(1, Number(read(params, "page")) || 1),
+    page: Math.max(1, Math.floor(Number(read(params, "page"))) || 1),
   };
 }
 

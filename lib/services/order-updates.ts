@@ -10,6 +10,7 @@ import {
   ORDER_STATUS_LABELS,
 } from "@/lib/orders";
 import { recordAudit } from "./audit";
+import { restock } from "./shop";
 import { sendEmail } from "./mailer";
 import { verifyOrderFiles } from "./order-files";
 import {
@@ -34,16 +35,20 @@ export async function changeOrderStatus(
   if (!check.ok) throw new OrderActionError(check.reason);
   const now = new Date();
   const willEmail = notify && Boolean(order.contactEmail);
+  const beforeShipping = !["SHIPPED", "DELIVERED"].includes(to);
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+    const changed = await tx.order.updateMany({
+      where: { id: order.id, status: order.status },
       data: {
         status: to,
         statusChangedAt: now,
-        shippedAt: to === "SHIPPED" && !order.shippedAt ? now : undefined,
-        deliveredAt: to === "DELIVERED" && !order.deliveredAt ? now : undefined,
+        shippedAt: to === "SHIPPED" && !order.shippedAt ? now : beforeShipping ? null : undefined,
+        deliveredAt:
+          to === "DELIVERED" && !order.deliveredAt ? now : to !== "DELIVERED" ? null : undefined,
       },
     });
+    if (changed.count === 0)
+      throw new OrderActionError("Someone else just changed this order. Refresh and try again.");
     await tx.orderEvent.create({
       data: eventData(
         order.id,
@@ -97,17 +102,34 @@ export async function cancelOrder(
 ) {
   const order = await loadForUpdate(orderId);
   if (order.status === "CANCELLED") throw new OrderActionError("This order is already cancelled.");
+  if (order.status === "DELIVERED")
+    throw new OrderActionError("A delivered order can't be cancelled.");
+  if (order.paymentStatus === "PAID")
+    throw new OrderActionError(
+      "This order was paid online. Refund the customer and mark the payment refunded first.",
+    );
   const willEmail = notify && Boolean(order.contactEmail);
+  const unpaidCheckout = order.paymentStatus === "PENDING";
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+    const changed = await tx.order.updateMany({
+      where: { id: order.id, status: order.status, paymentStatus: order.paymentStatus },
       data: {
         status: "CANCELLED",
         statusChangedAt: new Date(),
         cancelledAt: new Date(),
         cancelReason: reason,
+        ...(unpaidCheckout ? { paymentStatus: "FAILED" as const, holdExpiresAt: null } : {}),
       },
     });
+    if (changed.count === 0)
+      throw new OrderActionError("Someone else just changed this order. Refresh and try again.");
+    if (unpaidCheckout) {
+      await restock(tx, order.id);
+      await tx.payment.updateMany({
+        where: { orderId: order.id, status: "CREATED" },
+        data: { status: "FAILED", failureReason: `Cancelled by VK: ${reason}` },
+      });
+    }
     await tx.orderEvent.create({
       data: eventData(order.id, "CANCELLED", `Order cancelled: ${reason}`, actor, {
         fromStatus: order.status,
@@ -150,6 +172,10 @@ export async function reopenOrder(orderId: string, actor: OrderActor) {
   const order = await loadForUpdate(orderId);
   if (order.status !== "CANCELLED")
     throw new OrderActionError("Only cancelled orders can be reopened.");
+  if (order.paymentStatus === "FAILED" || order.paymentStatus === "REFUNDED")
+    throw new OrderActionError(
+      "This online order was never paid or was refunded, so its stock was released. Ask the customer to order again.",
+    );
   const cancelled = await prisma.orderEvent.findFirst({
     where: { orderId, type: "CANCELLED" },
     orderBy: { createdAt: "desc" },
@@ -159,10 +185,12 @@ export async function reopenOrder(orderId: string, actor: OrderActor) {
       ? cancelled.fromStatus
       : "RECEIVED";
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: order.id },
+    const changed = await tx.order.updateMany({
+      where: { id: order.id, status: "CANCELLED" },
       data: { status: to, statusChangedAt: new Date(), cancelledAt: null, cancelReason: null },
     });
+    if (changed.count === 0)
+      throw new OrderActionError("Someone else just changed this order. Refresh and try again.");
     await tx.orderEvent.create({
       data: eventData(order.id, "REOPENED", `Order reopened at ${ORDER_STATUS_LABELS[to]}`, actor, {
         fromStatus: "CANCELLED",
@@ -224,8 +252,16 @@ export async function updateOrderPricing(
         entity: "order",
         entityId: order.id,
         action: "pricing",
-        before: { quotedPrice: order.quotedPrice, advanceReceived: order.advanceReceived },
-        after: { quotedPrice: input.quotedPrice, advanceReceived: advance },
+        before: {
+          quotedPrice: order.quotedPrice,
+          advanceReceived: order.advanceReceived,
+          promisedReadyDate: order.promisedReadyDate?.toISOString().slice(0, 10) ?? null,
+        },
+        after: {
+          quotedPrice: input.quotedPrice,
+          advanceReceived: advance,
+          promisedReadyDate: input.promisedReadyDate?.toISOString().slice(0, 10) ?? null,
+        },
       },
       tx,
     );

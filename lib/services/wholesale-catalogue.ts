@@ -43,7 +43,6 @@ export async function listWholesaleProducts({ category, q }: { category?: string
         images: { orderBy: { sortOrder: "asc" }, take: 1, select: { storageKey: true, alt: true } },
       },
       orderBy: [{ category: { sortOrder: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
-      take: 200,
     }),
     prisma.product.groupBy({ by: ["categoryId"], where: base, _count: true }),
     prisma.category.findMany({

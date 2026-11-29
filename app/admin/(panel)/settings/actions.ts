@@ -146,6 +146,7 @@ export async function createAdminAction(
 export async function setRoleAction(id: string, role: "ADMIN" | "EMPLOYEE"): Promise<FormState> {
   return guarded(async () => {
     const admin = await requireAdmin();
+    if (role !== "ADMIN" && role !== "EMPLOYEE") return failure("Choose a role.");
     await setStaffRole(id, role, admin.id);
     revalidatePath("/admin/settings");
     revalidatePath("/admin/employees");

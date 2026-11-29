@@ -6,6 +6,7 @@ import { orderConfirmation, orderToVk, type OrderEmailData } from "@/lib/emails/
 import { formatSize, joinParts, ORDER_KIND_LABELS, splitCityPin } from "@/lib/orders";
 import { newTrackingToken } from "@/lib/token";
 import type { AdminOrderInput, FreeOrderInput } from "@/lib/validation/order";
+import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { releaseExpiredHolds } from "./shop";
 import { nextNumber } from "./counter";
@@ -124,6 +125,22 @@ export async function submitFreeOrder(input: FreeOrderInput, origin: string) {
   });
 
   const { order, token } = result;
+  try {
+    await notifyFreeOrder(order, token, input.description, files, origin);
+  } catch (error) {
+    console.error("free order notifications failed", order.orderNo, error);
+  }
+  void cleanupUnclaimedUploads();
+  return { orderNo: order.orderNo, token };
+}
+
+async function notifyFreeOrder(
+  order: Prisma.OrderGetPayload<{ include: { items: true } }>,
+  token: string,
+  description: string,
+  files: { fileName: string }[],
+  origin: string,
+) {
   const settings = await getFreeOrderSettings();
   const data: OrderEmailData = {
     orderNo: order.orderNo,
@@ -133,7 +150,7 @@ export async function submitFreeOrder(input: FreeOrderInput, origin: string) {
     phone: order.contactPhone,
     email: order.contactEmail,
     summary: [
-      ["Description", input.description],
+      ["Description", description],
       ...requestSummary(
         order,
         files.map((f) => f.fileName),
@@ -157,8 +174,6 @@ export async function submitFreeOrder(input: FreeOrderInput, origin: string) {
       related,
     }),
   ]);
-  void cleanupUnclaimedUploads();
-  return { orderNo: order.orderNo, token };
 }
 
 function priceFor(
@@ -295,7 +310,8 @@ export async function createAdminOrder(input: AdminOrderInput, actor: OrderActor
     return { order: created, token: linkToken };
   });
 
-  if (input.shareLink && order.contactEmail) await emailTrackingLink(order.id, actor, origin);
+  if (input.shareLink && order.contactEmail)
+    await afterCommit("tracking link email", () => emailTrackingLink(order.id, actor, origin));
   return { orderNo: order.orderNo, token };
 }
 

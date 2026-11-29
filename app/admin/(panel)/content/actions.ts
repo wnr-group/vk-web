@@ -15,7 +15,7 @@ import {
   saveSiteImage,
 } from "@/lib/services/admin-content";
 import { homeRowSchema, SITE_IMAGE_SLOTS, statsSchema } from "@/lib/validation/settings";
-import { isMp4, MAX_VIDEO_BYTES, VIDEO_KEY } from "@/lib/files";
+import { isMp4, MAX_VIDEO_BYTES, MEDIA_IMAGE_KEY, VIDEO_KEY } from "@/lib/files";
 import { BUCKETS, readObjectStart } from "@/lib/storage";
 
 async function guarded(run: () => Promise<FormState>): Promise<FormState> {
@@ -42,6 +42,8 @@ const dateField = z
   .trim()
   .transform((v) => (v ? new Date(`${v}T00:00:00+05:30`) : null));
 
+const BANNER_PLACEMENTS: BannerPlacement[] = ["HOME_HERO", "HOME_TILE", "TICKER"];
+
 const bannerSchema = z.object({
   title: z.string().trim().max(120),
   subtitle: z
@@ -63,7 +65,8 @@ const bannerSchema = z.object({
     .string()
     .trim()
     .max(300)
-    .transform((v) => v || null),
+    .transform((v) => v || null)
+    .refine((v) => v === null || MEDIA_IMAGE_KEY.test(v), "Upload the photo again"),
   ctaLabel: z
     .string()
     .trim()
@@ -83,6 +86,7 @@ export async function saveBannerAction(
 ): Promise<FormState> {
   return guarded(async () => {
     const admin = await requireAdmin();
+    if (!BANNER_PLACEMENTS.includes(placement)) return failure("Unknown banner section.");
     const parsed = bannerSchema.safeParse({
       title: text(form, "title"),
       subtitle: text(form, "subtitle"),
@@ -133,6 +137,7 @@ export async function deleteBannerAction(id: string) {
 
 export async function moveBannerAction(id: string, direction: -1 | 1) {
   const admin = await requireAdmin();
+  if (direction !== 1 && direction !== -1) return;
   await moveBanner(id, direction, admin.id);
 }
 
@@ -150,6 +155,7 @@ export async function saveFaqAction(
 ): Promise<FormState> {
   return guarded(async () => {
     const admin = await requireAdmin();
+    if (page !== "HOME" && page !== "CUSTOM_MADE") return failure("Unknown FAQ page.");
     const parsed = faqSchema.safeParse({
       question: text(form, "question"),
       answer: text(form, "answer"),
@@ -169,6 +175,7 @@ export async function deleteFaqAction(id: string) {
 
 export async function moveFaqAction(id: string, direction: -1 | 1) {
   const admin = await requireAdmin();
+  if (direction !== 1 && direction !== -1) return;
   await moveFaq(id, direction, admin.id);
 }
 
@@ -218,7 +225,8 @@ export async function saveHomeRowsAction(_prev: FormState, form: FormData): Prom
 export async function saveSiteImageAction(slot: string, key: string | null): Promise<FormState> {
   return guarded(async () => {
     const admin = await requireAdmin();
-    if (!(slot in SITE_IMAGE_SLOTS)) return failure("Unknown photo slot.");
+    if (!Object.hasOwn(SITE_IMAGE_SLOTS, slot)) return failure("Unknown photo slot.");
+    if (key !== null && !MEDIA_IMAGE_KEY.test(key)) return failure("Upload the photo again.");
     await saveSiteImage(slot, key, admin.id);
     return success(undefined, "Photo saved.");
   });

@@ -8,7 +8,7 @@ import { Container } from "@/components/ui/primitives";
 import { QuoteLinesTable } from "@/components/wholesale/quote-lines";
 import { requireBuyerPage } from "@/lib/auth/buyer";
 import { formatDate, formatRelative } from "@/lib/dates";
-import { formatRupees } from "@/lib/format";
+import { formatRupeesExact } from "@/lib/format";
 import { getMyQuote, listMyQuotes } from "@/lib/services/quotes";
 import { getSiteSettings } from "@/lib/services/settings";
 import { whatsappWithText } from "@/lib/site";
@@ -35,7 +35,7 @@ export default async function MyQuotesPage({ searchParams }: PageProps<"/wholesa
   const selectedNo =
     typeof no === "string" && quotes.some((q) => q.quoteNo === no) ? no : quotes[0]?.quoteNo;
   const selected = selectedNo ? await getMyQuote(buyer.id, selectedNo) : null;
-  const priced = selected ? selected.status !== "NEW" : false;
+  const priced = Boolean(selected?.pricesSentAt);
   const expired =
     selected?.validUntil && selected.validUntil < new Date(new Date().toISOString().slice(0, 10));
 
@@ -128,7 +128,7 @@ export default async function MyQuotesPage({ searchParams }: PageProps<"/wholesa
                   <div className="flex items-baseline justify-between px-1">
                     <span className="font-bold">Quoted total</span>
                     <span className="font-serif text-[26px] font-bold text-wood">
-                      {selected.total != null ? formatRupees(selected.total) : "—"}
+                      {selected.total != null ? formatRupeesExact(selected.total) : "—"}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-2.5">

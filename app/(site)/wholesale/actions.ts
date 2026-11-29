@@ -70,6 +70,8 @@ export async function buyerLoginAction(_prev: FormState, form: FormData): Promis
     return failure("Too many login attempts from this connection. Please wait a few minutes.", {
       values,
     });
+  if (!(await verifyTurnstile(form.get(TURNSTILE_FIELD), ip)))
+    return failure("We couldn't confirm you're not a robot. Please try again.", { values });
   const parsed = buyerLoginSchema.safeParse({
     identifier,
     password: text(form, "password"),

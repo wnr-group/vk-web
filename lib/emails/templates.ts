@@ -219,15 +219,20 @@ ${r.invoiceUrl ? `<p style="font-size:13px;margin:8px 0 0"><a href="${escapeHtml
   return { subject, html, text };
 }
 
-export function orderPaidToVk(r: ReceiptData): Email {
-  const subject = `New paid order ${r.orderNo} — ${r.total} from ${r.name}`;
+export function orderPaidToVk(r: ReceiptData & { attention?: string | null }): Email {
+  const subject = r.attention
+    ? `Action needed: payment for ${r.orderNo} — ${r.total} from ${r.name}`
+    : `New paid order ${r.orderNo} — ${r.total} from ${r.name}`;
+  const warning = r.attention
+    ? `<p style="margin:0 0 16px;padding:12px 14px;border-radius:8px;background:#F6DFD9;color:#6E2216;font-weight:600">${escapeHtml(r.attention)}</p>`
+    : "";
   const html = layout(
     subject,
-    `${receiptTable(r)}<p style="margin:16px 0 0">${escapeHtml(r.name)} · ${escapeHtml(formatIndianMobile(r.phone))}${r.email ? ` · ${escapeHtml(r.email)}` : ""}</p><p style="margin:20px 0 0">${button(r.adminUrl, "Open the order")}</p>`,
+    `${warning}${receiptTable(r)}<p style="margin:16px 0 0">${escapeHtml(r.name)} · ${escapeHtml(formatIndianMobile(r.phone))}${r.email ? ` · ${escapeHtml(r.email)}` : ""}</p><p style="margin:20px 0 0">${button(r.adminUrl, "Open the order")}</p>`,
   );
   return {
     subject,
     html,
-    text: `${subject}\n\n${r.lines.map((l) => `${l.label}: ${l.amount}`).join("\n")}\n\n${r.adminUrl}`,
+    text: `${subject}\n\n${r.attention ? `${r.attention}\n\n` : ""}${r.lines.map((l) => `${l.label}: ${l.amount}`).join("\n")}\n\n${r.adminUrl}`,
   };
 }

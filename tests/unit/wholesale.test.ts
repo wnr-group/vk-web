@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { afterFailedLogin, isLocked, LOCK_MINUTES, MAX_FAILED_LOGINS } from "@/lib/auth/lockout";
+import {
+  isLocked,
+  LOCK_MINUTES,
+  lockData,
+  MAX_FAILED_LOGINS,
+  shouldLock,
+} from "@/lib/auth/lockout";
 import { buyerRegisterSchema, quoteSubmitSchema } from "@/lib/validation/wholesale";
 import { isBelowMoq, loginBlockFor, quoteSummary } from "@/lib/wholesale";
 
 describe("login lockout", () => {
-  it("counts failures and locks on the fifth", () => {
+  it("locks on the fifth failure for 15 minutes and resets the counter", () => {
     const now = new Date("2026-11-30T10:00:00Z");
-    expect(afterFailedLogin(0, now)).toEqual({ locked: false, data: { failedLoginCount: 1 } });
-    const locked = afterFailedLogin(MAX_FAILED_LOGINS - 1, now);
-    expect(locked.locked).toBe(true);
-    expect(locked.data).toEqual({
+    expect(shouldLock(MAX_FAILED_LOGINS - 1)).toBe(false);
+    expect(shouldLock(MAX_FAILED_LOGINS)).toBe(true);
+    expect(lockData(now)).toEqual({
       failedLoginCount: 0,
       lockedUntil: new Date(now.getTime() + LOCK_MINUTES * 60_000),
     });

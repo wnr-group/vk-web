@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Table, Td, Th } from "@/components/ui/table";
-import { formatRupees, paiseToRupeesInput, parseRupees } from "@/lib/format";
+import { formatRupees, formatRupeesExact, paiseToRupeesInput, parseRupees } from "@/lib/format";
 import { idle, type FormState } from "@/lib/forms";
 import { SEND_VIA_LABELS } from "@/lib/wholesale";
 
@@ -23,7 +23,15 @@ const STATUS_BUTTONS = [
   { status: "CLOSED", label: "Close" },
 ] as const;
 
-export function QuoteStatusButtons({ quoteNo, status }: { quoteNo: string; status: string }) {
+export function QuoteStatusButtons({
+  quoteNo,
+  status,
+  locked,
+}: {
+  quoteNo: string;
+  status: string;
+  locked: boolean;
+}) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -36,10 +44,10 @@ export function QuoteStatusButtons({ quoteNo, status }: { quoteNo: string; statu
               key={b.status}
               type="button"
               aria-pressed={on}
-              disabled={pending}
+              disabled={pending || on || locked}
               onClick={() =>
                 start(async () => {
-                  const result = await setQuoteStatusAction(quoteNo, on ? "NEW" : b.status);
+                  const result = await setQuoteStatusAction(quoteNo, b.status);
                   setError(result.ok ? null : result.message);
                 })
               }
@@ -157,7 +165,7 @@ export function QuoteReplyForm({
                     </span>
                   </Td>
                   <Td className="text-right font-bold whitespace-nowrap">
-                    {totals[n] != null ? formatRupees(totals[n]!) : "—"}
+                    {totals[n] != null ? formatRupeesExact(totals[n]!) : "—"}
                   </Td>
                 </tr>
               ))}
@@ -166,7 +174,7 @@ export function QuoteReplyForm({
         </div>
         <div className="flex justify-between border-t border-line px-5 py-4">
           <span className="font-semibold">Quote total</span>
-          <span className="font-bold">{total != null ? formatRupees(total) : "—"}</span>
+          <span className="font-bold">{total != null ? formatRupeesExact(total) : "—"}</span>
         </div>
       </Card>
 

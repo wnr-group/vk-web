@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { parseRupees } from "@/lib/format";
 import { isValidSlug } from "@/lib/slug";
+import { MEDIA_IMAGE_KEY } from "@/lib/files";
 
 const trimmed = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters`);
 const optional = (max: number) => trimmed(max).transform((v) => v || null);
@@ -37,7 +38,10 @@ const decimalField = (label: string, max: number) =>
   });
 
 export const specRowSchema = z.object({ k: trimmed(60).min(1), v: trimmed(200).min(1) });
-export const imageRefSchema = z.object({ key: z.string().min(1).max(300), alt: trimmed(200) });
+export const imageRefSchema = z.object({
+  key: z.string().regex(MEDIA_IMAGE_KEY, "Upload the photo again"),
+  alt: trimmed(200),
+});
 
 export const productSchema = z
   .object({

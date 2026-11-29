@@ -35,7 +35,7 @@ export default async function AdminProductsPage({ searchParams }: PageProps<"/ad
   const category = typeof sp.category === "string" ? sp.category : "";
   const visibility =
     sp.visibility === "PUBLISHED" || sp.visibility === "HIDDEN" ? sp.visibility : undefined;
-  const page = Math.max(1, Number(sp.page) || 1);
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
   const [result, categories] = await Promise.all([
     listAdminProducts({ tab, q, category: category || undefined, visibility, page }),
     listCategoryOptions(),

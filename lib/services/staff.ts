@@ -1,6 +1,6 @@
 import "server-only";
-import type { StaffRole, StaffTeam } from "@prisma/client";
-import { afterFailedLogin, CLEARED_LOCK, isLocked } from "@/lib/auth/lockout";
+import { Prisma, type StaffRole, type StaffTeam } from "@prisma/client";
+import { CLEARED_LOCK, FAILED_ATTEMPT, isLocked, lockData, shouldLock } from "@/lib/auth/lockout";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { prisma } from "@/lib/db";
 import { staffPasswordReset } from "@/lib/emails/templates";
@@ -37,9 +37,13 @@ export async function authenticateStaff(
   const valid = await verifyPassword(password, user?.passwordHash);
   if (!user || !valid) {
     if (user) {
-      const next = afterFailedLogin(user.failedLoginCount);
-      await prisma.user.update({ where: { id: user.id }, data: next.data });
-      if (next.locked) {
+      const { failedLoginCount } = await prisma.user.update({
+        where: { id: user.id },
+        data: FAILED_ATTEMPT,
+        select: { failedLoginCount: true },
+      });
+      if (shouldLock(failedLoginCount)) {
+        await prisma.user.update({ where: { id: user.id }, data: lockData() });
         await recordAudit({
           actorType: "SYSTEM",
           entity: "staff",
@@ -55,6 +59,13 @@ export async function authenticateStaff(
   await prisma.user.update({
     where: { id: user.id },
     data: { ...CLEARED_LOCK, lastLoginAt: new Date() },
+  });
+  await recordAudit({
+    actorType: "STAFF",
+    actorId: user.id,
+    entity: "staff",
+    entityId: user.id,
+    action: "login",
   });
   return {
     ok: true,
@@ -218,20 +229,25 @@ export class LastAdminError extends Error {
   }
 }
 
-async function assertNotLastAdmin(id: string) {
-  const user = await prisma.user.findUnique({
-    where: { id },
-    select: { role: true, status: true },
-  });
-  if (user?.role !== "ADMIN" || user.status !== "ACTIVE") return;
-  const admins = await prisma.user.count({ where: { role: "ADMIN", status: "ACTIVE" } });
-  if (admins <= 1) throw new LastAdminError();
+async function assertAdminsRemain(tx: Prisma.TransactionClient) {
+  const admins = await tx.user.count({ where: { role: "ADMIN", status: "ACTIVE" } });
+  if (admins < 1) throw new LastAdminError();
+}
+
+function serializable<T>(run: (tx: Prisma.TransactionClient) => Promise<T>) {
+  return prisma
+    .$transaction(run, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable })
+    .catch((error: unknown) => {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034")
+        throw new LastAdminError();
+      throw error;
+    });
 }
 
 export async function setStaffRole(id: string, role: StaffRole, actorId: string) {
-  if (role === "EMPLOYEE") await assertNotLastAdmin(id);
-  await prisma.$transaction(async (tx) => {
+  await serializable(async (tx) => {
     await tx.user.update({ where: { id }, data: { role, sessionVersion: { increment: 1 } } });
+    if (role === "EMPLOYEE") await assertAdminsRemain(tx);
     await recordAudit(
       {
         actorType: "STAFF",
@@ -246,12 +262,12 @@ export async function setStaffRole(id: string, role: StaffRole, actorId: string)
 }
 
 export async function setStaffStatus(id: string, active: boolean, actorId: string) {
-  if (!active) await assertNotLastAdmin(id);
-  await prisma.$transaction(async (tx) => {
+  await serializable(async (tx) => {
     await tx.user.update({
       where: { id },
       data: { status: active ? "ACTIVE" : "DEACTIVATED", sessionVersion: { increment: 1 } },
     });
+    if (!active) await assertAdminsRemain(tx);
     await recordAudit(
       {
         actorType: "STAFF",

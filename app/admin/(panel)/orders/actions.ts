@@ -6,6 +6,7 @@ import { z } from "zod";
 import { NotAuthorisedError, requireAdmin } from "@/lib/auth/staff";
 import { checked, echo, failure, fieldErrors, success, text, type FormState } from "@/lib/forms";
 import { siteOrigin } from "@/lib/security/request";
+import { orderFileSchema } from "@/lib/validation/fields";
 import { OrderFileError } from "@/lib/services/order-files";
 import { OrderActionError, type OrderActor } from "@/lib/services/order-shared";
 import {
@@ -259,10 +260,12 @@ export async function emailLinkAction(orderId: string, orderNo: string): Promise
 export async function addFilesAction(
   orderId: string,
   orderNo: string,
-  files: { key: string; name: string }[],
+  files: unknown,
 ): Promise<FormState> {
   return guarded(async () => {
-    await addOrderFiles(orderId, files, await adminActor());
+    const parsed = z.array(orderFileSchema).min(1).max(20).safeParse(files);
+    if (!parsed.success) return failure("Those files couldn't be added. Upload them again.");
+    await addOrderFiles(orderId, parsed.data, await adminActor());
     refresh(orderNo);
     return success(undefined, "Files added.");
   });

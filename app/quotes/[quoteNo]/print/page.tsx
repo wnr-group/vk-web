@@ -6,7 +6,7 @@ import { QuoteLinesTable } from "@/components/wholesale/quote-lines";
 import { getCurrentBuyer } from "@/lib/auth/buyer";
 import { getCurrentStaff } from "@/lib/auth/staff";
 import { formatDate } from "@/lib/dates";
-import { formatRupees } from "@/lib/format";
+import { formatRupeesExact } from "@/lib/format";
 import { getQuote } from "@/lib/services/quotes";
 import { getShopSettings } from "@/lib/services/shop";
 import { QUOTE_STATUS_LABELS } from "@/lib/wholesale";
@@ -36,8 +36,8 @@ async function PrintQuote({ params }: PageProps<"/quotes/[quoteNo]/print">) {
   if (!quote) notFound();
   const isAdmin = staff?.role === "ADMIN";
   if (!isAdmin && buyer?.id !== quote.buyerId) notFound();
-  if (!isAdmin && quote.status === "NEW") notFound();
-  const priced = quote.status !== "NEW" || isAdmin;
+  if (!isAdmin && !quote.pricesSentAt) notFound();
+  const priced = Boolean(quote.pricesSentAt) || isAdmin;
 
   return (
     <div className="mx-auto flex max-w-[860px] flex-col gap-6 px-4 py-10 print:max-w-none print:p-0">
@@ -74,7 +74,7 @@ async function PrintQuote({ params }: PageProps<"/quotes/[quoteNo]/print">) {
         </div>
         <div className="ml-auto flex w-full max-w-[320px] justify-between border-t border-line pt-2 text-base font-bold">
           <span>Quoted total</span>
-          <span>{quote.total != null ? formatRupees(quote.total) : "—"}</span>
+          <span>{quote.total != null ? formatRupeesExact(quote.total) : "—"}</span>
         </div>
         {quote.adminNote && (
           <p className="whitespace-pre-line">

@@ -85,6 +85,7 @@ export async function saveCategoryAction(
 
 export async function moveCategoryAction(id: string, direction: -1 | 1) {
   const admin = await requireAdmin();
+  if (direction !== 1 && direction !== -1) return;
   await moveCategory(id, direction, admin.id);
 }
 

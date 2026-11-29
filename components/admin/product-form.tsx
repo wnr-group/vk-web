@@ -535,6 +535,7 @@ export function ProductForm({
               />
             </Field>
             <Field id="p-stock" label="In stock" hint="Empty = made to order" error={err("stock")}>
+              <input type="hidden" name="stockWas" value={values.stock} />
               <Input
                 id="p-stock"
                 name="stock"

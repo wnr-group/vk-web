@@ -7,6 +7,7 @@ import {
   QuoteStatusButtons,
 } from "@/components/admin/quote-controls";
 import { PageBody, PageHeader } from "@/components/admin/ui";
+import { QuoteLinesTable } from "@/components/wholesale/quote-lines";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -54,18 +55,36 @@ export default async function QuoteDetailPage({ params }: PageProps<"/admin/quot
             /^Yesterday/,
             "yesterday",
           )} · emailed to VK${quote.quotedBy ? ` · quoted by ${quote.quotedBy.name}` : ""}`}
-        actions={<QuoteStatusButtons quoteNo={quote.quoteNo!} status={quote.status} />}
+        actions={
+          <QuoteStatusButtons
+            quoteNo={quote.quoteNo!}
+            status={quote.status}
+            locked={Boolean(quote.order)}
+          />
+        }
       />
       <PageBody className="flex-row flex-wrap items-start">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-          <QuoteReplyForm
-            quoteNo={quote.quoteNo!}
-            items={quote.items}
-            buyerNote={quote.buyerNote}
-            note={quote.adminNote ?? ""}
-            validUntil={quote.validUntil ? quote.validUntil.toISOString().slice(0, 10) : ""}
-            sendVia={quote.sendVia}
-          />
+          {quote.order ? (
+            <Card className="flex flex-col gap-2 p-5 text-sm">
+              <h2 className="text-[19px]">Prices sent</h2>
+              <p className="text-muted">
+                This quote became order {quote.order.orderNo}, so its prices and status are locked.
+              </p>
+              <div className="overflow-x-auto rounded-[10px] border border-line">
+                <QuoteLinesTable lines={quote.items} priced />
+              </div>
+            </Card>
+          ) : (
+            <QuoteReplyForm
+              quoteNo={quote.quoteNo!}
+              items={quote.items}
+              buyerNote={quote.buyerNote}
+              note={quote.adminNote ?? ""}
+              validUntil={quote.validUntil ? quote.validUntil.toISOString().slice(0, 10) : ""}
+              sendVia={quote.sendVia}
+            />
+          )}
           <Card className="flex flex-col gap-2.5 p-5 text-sm">
             <h2 className="text-[19px]">Request</h2>
             <dl className="m-0 grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5">

@@ -2,6 +2,7 @@
 
 import type { StaffTeam } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { generateTempPassword } from "@/lib/auth/password";
 import { NotAuthorisedError, requireAdmin } from "@/lib/auth/staff";
 import { checked, echo, failure, fieldErrors, success, text, type FormState } from "@/lib/forms";
@@ -114,6 +115,7 @@ export async function toggleStatus(id: string, active: boolean) {
     await setStaffStatus(id, active, admin.id);
   } catch (error) {
     if (!(error instanceof LastAdminError)) throw error;
+    redirect("/admin/employees?error=last-admin");
   }
   revalidatePath("/admin/employees");
 }

@@ -50,3 +50,6 @@ export const VIDEO_KEY = /^banners\/[0-9a-f-]{36}\.mp4$/;
 export function isMp4(head: Uint8Array) {
   return head.length >= 8 && String.fromCharCode(...head.slice(4, 8)) === "ftyp";
 }
+
+export const MEDIA_IMAGE_KEY =
+  /^(products|banners|site|categories|stories)\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(jpg|jpeg|png|webp|avif)$/;

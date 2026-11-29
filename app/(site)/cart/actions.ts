@@ -1,11 +1,12 @@
 "use server";
 
 import { cartSchema } from "@/lib/shop";
-import { priceCart } from "@/lib/services/shop";
+import { priceCart, releaseExpiredHolds } from "@/lib/services/shop";
 
 export async function priceCartAction(input: unknown) {
   const parsed = cartSchema.safeParse(input);
   if (!parsed.success) return null;
+  await releaseExpiredHolds();
   return priceCart(parsed.data);
 }
 
