@@ -24,6 +24,7 @@ import { OptionCard } from "@/components/ui/option-card";
 import { pillClass } from "@/components/ui/pill";
 import { Container, Kicker, PhotoPlaceholder } from "@/components/ui/primitives";
 import { Table, Td, Th } from "@/components/ui/table";
+import { getSiteSettings } from "@/lib/services/settings";
 
 export const metadata: Metadata = { title: "Style guide", robots: { index: false, follow: false } };
 
@@ -87,14 +88,14 @@ const tracks: { name: string; values: readonly string[]; tones: Record<string, C
   { name: "Enquiry", values: ENQUIRY_STATUSES, tones: enquiryStatusTone },
 ];
 
-const photos = [
-  { src: "/img/mandir.jpg", alt: "Carved pooja mandir" },
-  { src: "/img/lotus.jpg", alt: "Lotus carving close-up" },
-  { src: "/img/carver.jpg", alt: "Craftsman carving wood" },
-  { src: "/img/ply1.jpg", alt: "Stack of plywood boards" },
-];
-
-export default function StyleGuidePage() {
+export default async function StyleGuidePage() {
+  const { images } = await getSiteSettings();
+  const photos = [
+    { src: images.customFurnished, alt: "Carved pooja mandir" },
+    { src: images.customSemi, alt: "Carved jali panel" },
+    { src: images.masteryBand, alt: "Craftsman carving wood" },
+    { src: images.wholesaleLogin, alt: "Stack of plywood boards" },
+  ].filter((p): p is { src: string; alt: string } => Boolean(p.src));
   return (
     <div className="py-14 sm:py-16">
       <Container className="flex flex-col gap-10">
@@ -303,7 +304,7 @@ export default function StyleGuidePage() {
             <PhotoPlaceholder className="h-[150px]">Photo coming</PhotoPlaceholder>
           </div>
           <p className="text-[13px] text-muted">
-            Photos shown are sample stand-ins until VK’s own product photos arrive. Use 4:3 for
+            Photos come from the site photos set in admin (Home &amp; content). Use 4:3 for
             catalogue cards, 1:1 for detail thumbnails, wide 16:9 for banners.
           </p>
         </Card>

@@ -230,7 +230,7 @@ async function seedStories() {
 }
 
 async function seedHeroVideo() {
-  const file = path.join(process.cwd(), "docs/design/vk-platform-ux/video/hero.mp4");
+  const file = path.join(IMAGE_DIR, "hero.mp4");
   const bytes = await readFile(file).catch(() => null);
   if (!bytes) return;
   const key = "banners/hero-sample.mp4";

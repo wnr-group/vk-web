@@ -1,7 +1,7 @@
 import type { ChipTone, FurnishedPriceMode } from "@prisma/client";
 import { defaultShopSettings, type LegalSlug, type ShopSettings } from "@/lib/shop";
 
-export const IMAGE_DIR = "public/img";
+export const IMAGE_DIR = "tests/seed-images";
 
 export const categories = [
   {
