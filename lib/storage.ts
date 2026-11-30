@@ -14,9 +14,8 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 function serverUrl() {
-  const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url)
-    throw new Error("Storage needs SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL. See .env.example.");
+  const url = process.env.SUPABASE_URL;
+  if (!url) throw new Error("Storage needs SUPABASE_URL. See .env.example.");
   return url.replace(/\/+$/, "");
 }
 

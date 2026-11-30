@@ -1,10 +1,6 @@
 import type { NextConfig } from "next";
 
-const storageOrigin = (
-  process.env.SUPABASE_URL ??
-  process.env.NEXT_PUBLIC_SUPABASE_URL ??
-  ""
-).replace(/\/+$/, "");
+const storageOrigin = (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
 
 const storageBrowserOrigin = (process.env.STORAGE_BROWSER_ORIGIN ?? "").replace(/\/+$/, "");
 

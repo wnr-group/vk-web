@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { listCategories, listPublishedSlugs } from "@/lib/services/catalog";
+import { siteUrlOrLocal } from "@/lib/site-url";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  const base = siteUrlOrLocal();
   const [slugs, categories] = await Promise.all([listPublishedSlugs(), listCategories()]);
   const pages = ["", "/about", "/products", "/contact", "/custom-made", "/track"].map((path) => ({
     url: `${base}${path}`,
