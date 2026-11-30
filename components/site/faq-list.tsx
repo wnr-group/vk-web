@@ -1,10 +1,19 @@
-export function FaqList({ items }: { items: { id: string; question: string; answer: string }[] }) {
+export function FaqList({
+  items,
+  name = "faq",
+}: {
+  items: { id: string; question: string; answer: string }[];
+  /** Shared `name` makes the list an exclusive accordion: opening one closes the others. */
+  name?: string;
+}) {
   return (
-    <div className="mx-auto flex max-w-[800px] flex-col gap-3">
-      {items.map((f) => (
+    <div className="relative mx-auto flex max-w-[800px] flex-col gap-3">
+      {items.map((f, i) => (
         <details
           key={f.id}
-          className="group overflow-hidden rounded-lg bg-card [interpolate-size:allow-keywords] details-content:transition-[height] details-content:duration-300"
+          name={name}
+          open={i === 0}
+          className="group overflow-hidden rounded-lg bg-card [interpolate-size:allow-keywords] details-content:h-0 details-content:transition-[height,content-visibility] details-content:transition-discrete details-content:duration-[350ms] details-content:ease-[ease] open:details-content:h-auto"
         >
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-[18px] py-4 font-serif text-[15px] font-semibold text-espresso [&::-webkit-details-marker]:hidden">
             {f.question}

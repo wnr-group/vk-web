@@ -19,7 +19,7 @@ export function CountUp({ value }: { value: string }) {
         observer.disconnect();
         const start = performance.now();
         const step = (now: number) => {
-          const t = Math.min(1, (now - start) / 1200);
+          const t = Math.min(1, (now - start) / 1800);
           setShown(Math.round(target * (1 - Math.pow(1 - t, 3))));
           if (t < 1) frame = requestAnimationFrame(step);
         };

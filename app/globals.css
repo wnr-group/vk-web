@@ -231,16 +231,224 @@
   }
 }
 
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: reveal-up linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 35%;
-  }
-}
-
 .pop-in {
   animation: reveal-up 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ---- Scroll reveal (RevealOnScroll adds .in when an element enters the viewport) ---- */
+.rv {
+  opacity: 0;
+  transform: translateY(42px);
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0s);
+}
+.rv.rv-z {
+  transform: scale(0.94);
+}
+.rv.in {
+  opacity: 1;
+  transform: none;
+}
+.rv-grid > :nth-child(2) {
+  --d: 0.08s;
+}
+.rv-grid > :nth-child(3) {
+  --d: 0.16s;
+}
+.rv-grid > :nth-child(4) {
+  --d: 0.24s;
+}
+.rv-grid > :nth-child(5) {
+  --d: 0.32s;
+}
+.rv-grid > :nth-child(6) {
+  --d: 0.4s;
+}
+.rv-grid > :nth-child(7) {
+  --d: 0.48s;
+}
+.rv-grid > :nth-child(8) {
+  --d: 0.56s;
+}
+.rv-grid > :nth-child(9) {
+  --d: 0.64s;
+}
+
+.gold-line {
+  transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.35s;
+}
+.rv:not(.in) .gold-line {
+  transform: scaleX(0);
+}
+
+.rv-divider .dl,
+.rv-divider .dr {
+  stroke-dasharray: 190;
+  transition: stroke-dashoffset 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+}
+.rv-divider .dm {
+  transform-origin: 210px 12px;
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 1s;
+}
+.rv-divider:not(.in) .dl {
+  stroke-dashoffset: 190;
+}
+.rv-divider:not(.in) .dr {
+  stroke-dashoffset: -190;
+}
+.rv-divider:not(.in) .dm {
+  transform: scale(0) rotate(-135deg);
+}
+
+/* ---- Home hero ---- */
+@keyframes hero-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-on .hero-txt > * {
+  animation: hero-up 0.8s ease both;
+}
+.hero-on .hero-txt > :nth-child(2) {
+  animation-delay: 0.15s;
+}
+.hero-on .hero-txt > :nth-child(3) {
+  animation-delay: 0.3s;
+}
+.hero-word {
+  display: inline-block;
+  opacity: 0;
+}
+.hero-on .hero-word {
+  animation: hero-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes beam-drop {
+  from {
+    transform: translateY(-105%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes pillar-l {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes pillar-r {
+  from {
+    transform: translateX(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes glint {
+  0% {
+    background-position: 160% 0;
+  }
+  45%,
+  100% {
+    background-position: -60% 0;
+  }
+}
+@keyframes dust-rise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-560px) scale(1.1);
+    opacity: 0;
+  }
+}
+.hero-beam {
+  background-image: url(/home/beam.webp);
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55));
+  animation: beam-drop 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-pillar-l {
+  animation: pillar-l 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+  filter: drop-shadow(8px 0 18px rgba(0, 0, 0, 0.55));
+}
+.hero-pillar-r {
+  animation: pillar-r 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+  filter: drop-shadow(-8px 0 18px rgba(0, 0, 0, 0.55));
+}
+.hero-pw {
+  position: relative;
+  height: 100%;
+}
+.hero-pw::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 38%,
+    rgba(255, 238, 190, 0.6) 50%,
+    transparent 62%
+  );
+  background-size: 300% 100%;
+  background-position: 160% 0;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  mix-blend-mode: screen;
+  animation: glint 7s ease-in-out 2.2s infinite;
+}
+.hero-pw.l::after {
+  -webkit-mask-image: url(/home/pillar-left.webp);
+  mask-image: url(/home/pillar-left.webp);
+}
+.hero-pw.r::after {
+  -webkit-mask-image: url(/home/pillar-right.webp);
+  mask-image: url(/home/pillar-right.webp);
+  animation-delay: 2.8s;
+}
+.hero-dust {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff1c9 0%, #e9c77b 45%, rgba(201, 151, 58, 0) 72%);
+  animation: dust-rise linear infinite;
+  pointer-events: none;
+}
+
+/* ---- Home cards and icons ---- */
+@keyframes why-draw {
+  from {
+    stroke-dashoffset: 420;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.why-icon path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 0;
+}
+.group:hover .why-icon path {
+  animation: why-draw 1.6s ease forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -249,5 +457,18 @@
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .rv,
+  .hero-word {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .rv .gold-line,
+  .rv-divider .dm {
+    transform: none !important;
+  }
+  .rv-divider .dl,
+  .rv-divider .dr {
+    stroke-dashoffset: 0 !important;
   }
 }

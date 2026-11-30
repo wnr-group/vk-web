@@ -15,15 +15,17 @@ export function StoryCard({ story }: { story: Story }) {
             alt=""
             fill
             sizes="(min-width: 1024px) 400px, 100vw"
-            className="object-cover transition-transform duration-700 group-hover:scale-105"
+            className="object-cover transition-transform duration-[800ms] group-hover:scale-105"
           />
         )}
       </span>
       <span className="text-xs tracking-[0.12em] text-muted">{story.label}</span>
-      <span className="text-[19px] leading-[1.45] transition-colors group-hover:text-gold-text">
+      <span className="text-[19px] leading-[1.45] transition-colors duration-300 group-hover:text-gold-text">
         {story.title}
       </span>
-      <span className="text-sm font-semibold text-gold-text">Read the story →</span>
+      <span className="-translate-x-2.5 text-[13px] font-semibold text-gold-text opacity-0 transition-[opacity,transform] duration-[350ms] group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 max-md:translate-x-0 max-md:opacity-100">
+        Read the story →
+      </span>
     </Link>
   );
 }
