@@ -123,13 +123,13 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
             )}
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(30,16,10,.15)_0%,rgba(30,16,10,.45)_55%,rgba(30,16,10,.85)_100%)]" />
             <div
-              className="hero-txt absolute inset-0 flex flex-col items-center justify-center gap-[18px] px-6 pt-[60px] text-center sm:px-12 lg:px-[300px] xl:px-[320px]"
+              className="hero-txt absolute inset-0 flex flex-col items-center justify-center gap-[18px] px-[92px] pt-[60px] text-center sm:px-[118px] lg:px-[300px] xl:px-[320px]"
               style={{
                 transform: "translateY(var(--hero-ty, 0px))",
                 opacity: "var(--hero-op, 1)",
               }}
             >
-              <Title className="font-serif text-[32px] leading-[1.08] font-normal tracking-[.03em] text-[#FBF3E4] uppercase [text-shadow:0_2px_24px_rgba(0,0,0,.45)] sm:text-[46px] xl:text-[60px]">
+              <Title className="font-serif text-[26px] leading-[1.08] font-normal tracking-[.03em] text-[#FBF3E4] uppercase [text-shadow:0_2px_24px_rgba(0,0,0,.45)] sm:text-[40px] lg:text-[46px] xl:text-[60px]">
                 {s.title.split(" ").map((word, k) => (
                   <span
                     key={k}
@@ -181,7 +181,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
         ))}
       </div>
 
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[3] max-lg:hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[3]">
         <div
           className="absolute inset-x-0 top-0 h-[11.4%]"
           style={{ transform: "translateY(var(--hero-by, 0px))" }}
@@ -209,7 +209,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
               />
             ))}
           </div>
-          <div className="absolute right-4 bottom-[18px] z-[4] flex gap-2.5 max-sm:hidden sm:right-9 lg:right-[320px]">
+          <div className="absolute right-4 bottom-[18px] z-[4] flex gap-2.5 max-sm:hidden sm:right-[118px] lg:right-[320px]">
             {[
               { label: "Previous slide", d: "M15 6l-6 6 6 6", step: -1 },
               { label: "Next slide", d: "M9 6l6 6-6 6", step: 1 },
@@ -244,8 +244,14 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
 
 function Pillar({ side, style }: { side: "l" | "r"; style: CSSProperties }) {
   return (
-    <div className={clsx("absolute inset-y-0", side === "l" ? "left-0" : "right-0")} style={style}>
-      <div className={clsx("hero-pw", side)}>
+    <div
+      className={clsx(
+        "absolute inset-y-0 w-20 sm:w-[98px] lg:w-auto",
+        side === "l" ? "left-0" : "right-0",
+      )}
+      style={style}
+    >
+      <div className={clsx("hero-pw w-full lg:w-auto", side)}>
         <Image
           src={side === "l" ? "/home/pillar-left.webp" : "/home/pillar-right.webp"}
           alt=""
@@ -253,7 +259,10 @@ function Pillar({ side, style }: { side: "l" | "r"; style: CSSProperties }) {
           height={side === "l" ? 1741 : 1737}
           unoptimized
           loading="eager"
-          className={clsx("block h-full w-auto", side === "l" ? "hero-pillar-l" : "hero-pillar-r")}
+          className={clsx(
+            "block h-full w-full object-cover lg:w-auto",
+            side === "l" ? "hero-pillar-l object-left" : "hero-pillar-r object-right",
+          )}
         />
       </div>
     </div>
