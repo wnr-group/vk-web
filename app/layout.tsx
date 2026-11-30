@@ -3,6 +3,7 @@ import { Fraunces, Inter } from "next/font/google";
 import { getSiteSettings } from "@/lib/services/settings";
 import { site } from "@/lib/site";
 import "./globals.css";
+import { siteUrlOrLocal } from "@/lib/site-url";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const fraunces = Fraunces({
@@ -12,7 +13,7 @@ const fraunces = Fraunces({
   axes: ["opsz"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const siteUrl = siteUrlOrLocal();
 
 export async function generateMetadata(): Promise<Metadata> {
   const { images } = await getSiteSettings();
