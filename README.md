@@ -1,6 +1,6 @@
 # VK web
 
-Website and operations platform for Laxmi Wood Curving (VK): public catalogue, custom orders, wholesale quotes, order tracking, employee and admin panels.
+Website and operations platform for Laxmi Wood Carving (VK): public catalogue, custom orders, wholesale quotes, order tracking, employee and admin panels.
 
 Same stack and folder layout as `lesparo-web`: Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Prisma 7 on Supabase Postgres, Supabase Storage, Zod, Vitest.
 

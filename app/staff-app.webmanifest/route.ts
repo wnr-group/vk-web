@@ -5,7 +5,7 @@ export async function GET() {
   const icon = images.logo;
   return Response.json(
     {
-      name: "VK Works — Laxmi Wood Curving",
+      name: "VK Works — Laxmi Wood Carving",
       short_name: "VK Works",
       start_url: "/work",
       scope: "/work",

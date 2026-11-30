@@ -128,7 +128,7 @@ export default async function EnquiryPage({ params }: PageProps<"/admin/enquirie
               <a
                 href={whatsappLink(
                   enquiry.phone,
-                  `Hello ${firstName}, thank you for your enquiry ${enquiry.refNo} with Laxmi Wood Curving.`,
+                  `Hello ${firstName}, thank you for your enquiry ${enquiry.refNo} with Laxmi Wood Carving.`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

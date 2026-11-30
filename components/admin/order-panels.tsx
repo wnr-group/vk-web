@@ -327,7 +327,7 @@ export function LinkPanel({
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<FormState>) => start(async () => setState(await fn()));
   const waText = url
-    ? `Hello ${firstName}, thank you for your order ${orderNo} with Laxmi Wood Curving. Follow your order here: ${url}`
+    ? `Hello ${firstName}, thank you for your order ${orderNo} with Laxmi Wood Carving. Follow your order here: ${url}`
     : "";
 
   return (

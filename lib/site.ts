@@ -2,7 +2,7 @@ export type NavLink = { label: string; href: string };
 export type NavItem = NavLink | { label: string; children: NavLink[] };
 
 export const site = {
-  brand: "Laxmi Wood Curving",
+  brand: "Laxmi Wood Carving",
   shortBrand: "VK",
   tagline: "Crafted for a Better Tomorrow",
   description:
