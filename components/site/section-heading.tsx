@@ -54,12 +54,15 @@ export function SectionHeading({
           <GoldLine center className="mt-3" />
         </div>
         {href && (
-          <Link
-            href={href}
-            className="nav-underline absolute top-1.5 right-0 inline-flex items-center px-0.5 py-2 text-[15px] text-bark no-underline hover:text-gold-text max-sm:hidden"
-          >
-            {linkLabel}
-          </Link>
+          // `.nav-underline` sets position: relative, so the wrapper does the positioning.
+          <div className="absolute top-1.5 right-0 max-sm:hidden">
+            <Link
+              href={href}
+              className="nav-underline inline-flex items-center px-0.5 py-2 text-[15px] text-bark no-underline hover:text-gold-text"
+            >
+              {linkLabel}
+            </Link>
+          </div>
         )}
       </div>
     );
