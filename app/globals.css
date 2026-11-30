@@ -411,18 +411,23 @@
   );
   background-size: 300% 100%;
   background-position: 160% 0;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
+  -webkit-mask-size: cover;
+  mask-size: cover;
   mix-blend-mode: screen;
   animation: glint 7s ease-in-out 2.2s infinite;
 }
+/* The mask is sized and anchored like the pillar image (object-cover), so the shine stays on the carving when the pillar is trimmed on small screens. */
 .hero-pw.l::after {
   -webkit-mask-image: url(/home/pillar-left.webp);
   mask-image: url(/home/pillar-left.webp);
+  -webkit-mask-position: left center;
+  mask-position: left center;
 }
 .hero-pw.r::after {
   -webkit-mask-image: url(/home/pillar-right.webp);
   mask-image: url(/home/pillar-right.webp);
+  -webkit-mask-position: right center;
+  mask-position: right center;
   animation-delay: 2.8s;
 }
 .hero-dust {
