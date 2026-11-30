@@ -79,7 +79,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative h-[520px] overflow-hidden bg-[#2C1B10] sm:h-[640px] lg:h-[780px]"
+      className="relative h-[58vw] overflow-hidden bg-[#2C1B10] sm:h-[640px] lg:h-[780px]"
     >
       {videoSlide?.videoUrl && (
         <video
@@ -123,13 +123,13 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
             )}
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(30,16,10,.15)_0%,rgba(30,16,10,.45)_55%,rgba(30,16,10,.85)_100%)]" />
             <div
-              className="hero-txt absolute inset-0 flex flex-col items-center justify-center gap-[18px] px-[92px] pt-[60px] text-center sm:px-[118px] lg:px-[300px] xl:px-[320px]"
+              className="hero-txt absolute inset-0 flex flex-col items-center justify-center gap-2 px-16 pt-6 text-center sm:gap-[18px] sm:px-[118px] sm:pt-[60px] lg:px-[300px] xl:px-[320px]"
               style={{
                 transform: "translateY(var(--hero-ty, 0px))",
                 opacity: "var(--hero-op, 1)",
               }}
             >
-              <Title className="font-serif text-[26px] leading-[1.08] font-normal tracking-[.03em] text-[#FBF3E4] uppercase [text-shadow:0_2px_24px_rgba(0,0,0,.45)] sm:text-[40px] lg:text-[46px] xl:text-[60px]">
+              <Title className="font-serif text-lg leading-[1.08] font-normal tracking-[.03em] text-[#FBF3E4] uppercase [text-shadow:0_2px_24px_rgba(0,0,0,.45)] sm:text-[40px] lg:text-[46px] xl:text-[60px]">
                 {s.title.split(" ").map((word, k) => (
                   <span
                     key={k}
@@ -142,7 +142,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
                 ))}
               </Title>
               {s.subtitle ? (
-                <p className="max-w-[640px] text-xs leading-[1.9] tracking-[.32em] text-on-dark-strong uppercase sm:text-sm">
+                <p className="line-clamp-2 max-w-[640px] text-[9px] leading-[1.6] tracking-[.24em] text-on-dark-strong uppercase sm:line-clamp-none sm:text-sm sm:leading-[1.9] sm:tracking-[.32em]">
                   {s.subtitle}
                 </p>
               ) : (
@@ -152,7 +152,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
                 <Link
                   href={s.ctaHref}
                   tabIndex={on ? 0 : -1}
-                  className="mt-2.5 inline-flex min-h-[52px] items-center rounded-full border-[1.5px] border-[rgba(250,244,234,.65)] bg-[rgba(43,27,16,.45)] px-[30px] text-[15px] font-medium text-cream no-underline backdrop-blur-[4px] transition-colors duration-300 hover:bg-cream hover:text-espresso"
+                  className="mt-1 inline-flex min-h-10 items-center rounded-full border-[1.5px] border-[rgba(250,244,234,.65)] bg-[rgba(43,27,16,.45)] px-4 text-xs font-medium text-cream no-underline backdrop-blur-[4px] transition-colors duration-300 hover:bg-cream hover:text-espresso sm:mt-2.5 sm:min-h-[52px] sm:px-[30px] sm:text-[15px]"
                 >
                   {s.ctaLabel}
                 </Link>
@@ -194,7 +194,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
 
       {count > 1 && (
         <>
-          <div className="absolute bottom-[22px] left-1/2 z-[4] flex -translate-x-1/2 gap-2">
+          <div className="absolute bottom-2.5 left-1/2 z-[4] flex -translate-x-1/2 gap-2 sm:bottom-[22px]">
             {slides.map((s, i) => (
               <button
                 key={s.id}
@@ -246,12 +246,12 @@ function Pillar({ side, style }: { side: "l" | "r"; style: CSSProperties }) {
   return (
     <div
       className={clsx(
-        "absolute inset-y-0 w-20 sm:w-[98px] lg:w-auto",
+        "absolute inset-y-0 w-auto sm:w-[98px] lg:w-auto",
         side === "l" ? "left-0" : "right-0",
       )}
       style={style}
     >
-      <div className={clsx("hero-pw w-full lg:w-auto", side)}>
+      <div className={clsx("hero-pw w-auto sm:w-full lg:w-auto", side)}>
         <Image
           src={side === "l" ? "/home/pillar-left.webp" : "/home/pillar-right.webp"}
           alt=""
@@ -260,7 +260,7 @@ function Pillar({ side, style }: { side: "l" | "r"; style: CSSProperties }) {
           unoptimized
           loading="eager"
           className={clsx(
-            "block h-full w-full object-cover lg:w-auto",
+            "block h-full w-auto object-cover sm:w-full lg:w-auto",
             side === "l" ? "hero-pillar-l object-left" : "hero-pillar-r object-right",
           )}
         />
