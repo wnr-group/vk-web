@@ -9,8 +9,10 @@ import {
   WhyChooseUs,
 } from "@/components/site/home-sections";
 import { HomeTiles } from "@/components/site/home-tiles";
+import { Mandala } from "@/components/site/mandala";
 import { ProductGrid } from "@/components/site/product-card";
-import { SectionHeading } from "@/components/site/section-heading";
+import { RevealOnScroll } from "@/components/site/reveal-on-scroll";
+import { GoldDivider, SectionHeading } from "@/components/site/section-heading";
 import { StoryCard } from "@/components/site/story-card";
 import { getNewArrivals, getProductsByCategories, getProductsByTag } from "@/lib/services/catalog";
 import { getBanners, getFaqs } from "@/lib/services/content";
@@ -36,15 +38,17 @@ export default async function HomePage() {
   ]);
 
   return (
-    <div className="bg-ivory">
+    <div className="overflow-x-clip bg-ivory">
+      <RevealOnScroll />
       <HeroSlider slides={slides} />
       <HomeTiles tiles={tiles} />
 
       {arrivals.length > 0 && (
         <section
-          className="reveal mx-auto max-w-[1280px] px-4 pt-16 pb-6 sm:px-10"
+          className="rv relative mx-auto max-w-[1280px] px-4 pt-16 pb-6 sm:px-10"
           aria-labelledby="arrivals-title"
         >
+          <Mandala size={440} speed={0.06} opacity={0.13} style={{ left: -250, top: -30 }} />
           <SectionHeading id="arrivals-title" title="New Arrivals" href="/products?sort=newest" />
           <ProductGrid products={arrivals} />
         </section>
@@ -54,17 +58,21 @@ export default async function HomePage() {
       <WhyChooseUs stats={settings.stats} copy={copy} />
 
       {premium.length > 0 && (
-        <section
-          className="reveal mx-auto max-w-[1280px] px-4 pt-12 pb-14 sm:px-10"
-          aria-labelledby="premium-title"
-        >
-          <SectionHeading
-            id="premium-title"
-            title="Premium Collection"
-            href="/products?tag=premium"
-          />
-          <ProductGrid products={premium} />
-        </section>
+        <>
+          <GoldDivider className="pt-10" />
+          <section
+            className="rv relative mx-auto max-w-[1280px] px-4 pt-8 pb-14 sm:px-10"
+            aria-labelledby="premium-title"
+          >
+            <Mandala size={460} speed={-0.05} opacity={0.12} style={{ right: -260, top: 10 }} />
+            <SectionHeading
+              id="premium-title"
+              title="Premium Collection"
+              href="/products?tag=premium"
+            />
+            <ProductGrid products={premium} />
+          </section>
+        </>
       )}
 
       <BuyDirectBand copy={copy} />
@@ -75,7 +83,7 @@ export default async function HomePage() {
         .map((row, i) => (
           <section
             key={row.title}
-            className="reveal mx-auto max-w-[1280px] px-4 pt-14 pb-2 sm:px-10"
+            className="rv mx-auto max-w-[1280px] px-4 pt-14 pb-2 sm:px-10"
             aria-labelledby={`row-${i}`}
           >
             <SectionHeading id={`row-${i}`} title={row.title} href={row.href} />
@@ -88,35 +96,45 @@ export default async function HomePage() {
         imageUrl={settings.images.customOrderCta}
         copy={copy}
       />
-      <NewsletterPopup imageUrl={settings.images.newsletterPopup} />
-
-      {stories.length > 0 && (
-        <section
-          className="reveal mx-auto max-w-[1280px] px-4 pt-14 pb-[72px] sm:px-10"
-          aria-labelledby="stories-title"
-        >
-          <SectionHeading
-            id="stories-title"
-            title="From the Workshop"
-            href="/stories"
-            linkLabel="View all"
-          />
-          <div className="grid gap-6 md:grid-cols-3">
-            {stories.map((s) => (
-              <StoryCard key={s.slug} story={s} />
-            ))}
-          </div>
-        </section>
-      )}
 
       {faqs.length > 0 && (
-        <section className="reveal bg-oat px-4 py-14 sm:px-10" aria-labelledby="faq-title">
-          <h2 id="faq-title" className="mb-[26px] text-center text-[30px] font-medium">
+        <section
+          className="rv relative overflow-hidden bg-oat px-4 py-14 sm:px-10"
+          aria-labelledby="faq-title"
+        >
+          <Mandala size={400} speed={0.06} opacity={0.16} style={{ left: -140, bottom: -160 }} />
+          <Mandala size={260} speed={-0.05} opacity={0.14} style={{ right: -90, top: -110 }} />
+          <h2 id="faq-title" className="relative mb-[26px] text-center text-[30px] font-medium">
             Frequently Asked Questions
           </h2>
-          <FaqList items={faqs} />
+          <FaqList items={faqs} name="home-faq" />
         </section>
       )}
+
+      {stories.length > 0 && (
+        <>
+          <GoldDivider className="pt-2" />
+          <section
+            className="rv mx-auto max-w-[1280px] px-4 pt-10 pb-[72px] sm:px-10"
+            aria-labelledby="stories-title"
+          >
+            <SectionHeading
+              id="stories-title"
+              title="From the Workshop"
+              href="/stories"
+              linkLabel="View all"
+              center
+            />
+            <div className="rv-grid grid gap-6 md:grid-cols-3">
+              {stories.map((s) => (
+                <StoryCard key={s.slug} story={s} />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
+
+      <NewsletterPopup imageUrl={settings.images.newsletterPopup} />
     </div>
   );
 }

@@ -24,7 +24,7 @@ export function MasteryBand({
   copy: Copy;
 }) {
   return (
-    <section className="pt-14" aria-labelledby="mastery-title">
+    <section className="rv rv-z pt-14" aria-labelledby="mastery-title">
       <div className="relative h-[360px] overflow-hidden bg-smoke sm:h-[330px]">
         {imageUrl && (
           <Image
@@ -54,15 +54,15 @@ export function WhyChooseUs({ stats, copy }: { stats: Stats; copy: Copy }) {
     <section aria-labelledby="why-title">
       <h2
         id="why-title"
-        className="bg-white pt-[26px] pb-2 text-center font-sans text-[15px] font-normal"
+        className="rv bg-white pt-[26px] pb-2 text-center font-sans text-[15px] font-normal"
       >
         Why Choose Us?
       </h2>
-      <div className="bg-ivory px-4 py-9 sm:px-10">
-        <ul className="mx-auto grid max-w-[980px] grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="rv bg-ivory px-4 py-9 sm:px-10">
+        <ul className="rv-grid mx-auto grid max-w-[980px] grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
           {WHY_ICONS.map((icon, i) => (
-            <li key={icon} className="group flex flex-col items-center gap-3 text-center">
-              <span className="flex size-[100px] items-center justify-center rounded-full transition-[background-color,transform,box-shadow] duration-300 group-hover:-translate-y-1.5 group-hover:bg-[#F6E9D4] group-hover:shadow-[0_12px_24px_rgba(201,151,58,.18)]">
+            <li key={icon} className="rv group flex flex-col items-center gap-3 text-center">
+              <span className="flex size-[100px] items-center justify-center rounded-full transition-[background-color,transform,box-shadow] duration-[350ms] group-hover:-translate-y-1.5 group-hover:bg-[#F6E9D4] group-hover:shadow-[0_12px_24px_rgba(201,151,58,.18)]">
                 <svg
                   viewBox="0 0 64 64"
                   width="64"
@@ -73,6 +73,7 @@ export function WhyChooseUs({ stats, copy }: { stats: Stats; copy: Copy }) {
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
+                  className="why-icon transition-transform duration-400 group-hover:-translate-y-1 group-hover:scale-[1.06]"
                 >
                   <path d={icon} />
                 </svg>
@@ -93,21 +94,30 @@ export function WhyChooseUs({ stats, copy }: { stats: Stats; copy: Copy }) {
 function Wave({ flip }: { flip?: boolean }) {
   return (
     <div aria-hidden="true" className="overflow-hidden bg-ivory leading-none">
-      <svg
-        viewBox="0 0 2880 80"
-        preserveAspectRatio="none"
-        className="block h-[60px] w-[200%] animate-wave sm:h-20"
-        style={flip ? { animationDirection: "reverse" } : undefined}
-      >
-        <path
-          d={
-            flip
-              ? "M0 0 L2880 0 L2880 40 C 2520 80 1800 0 1440 40 C 1080 80 360 0 0 40 Z"
-              : "M0 40 C 360 0 1080 80 1440 40 C 1800 0 2520 80 2880 40 L2880 80 L0 80 Z"
-          }
-          fill="#F6E3D3"
-        />
-      </svg>
+      {flip ? (
+        <svg
+          viewBox="0 0 2880 60"
+          preserveAspectRatio="none"
+          className="block h-[60px] w-[200%] animate-wave"
+          style={{ animationDirection: "reverse" }}
+        >
+          <path
+            d="M0 0 L2880 0 L2880 30 C 2520 60 1800 0 1440 30 C 1080 60 360 0 0 30 Z"
+            fill="#F6E3D3"
+          />
+        </svg>
+      ) : (
+        <svg
+          viewBox="0 0 2880 80"
+          preserveAspectRatio="none"
+          className="block h-[60px] w-[200%] animate-wave sm:h-20"
+        >
+          <path
+            d="M0 40 C 360 0 1080 80 1440 40 C 1800 0 2520 80 2880 40 L2880 80 L0 80 Z"
+            fill="#F6E3D3"
+          />
+        </svg>
+      )}
     </div>
   );
 }
@@ -116,8 +126,8 @@ export function BuyDirectBand({ copy }: { copy: Copy }) {
   return (
     <>
       <Wave />
-      <section className="bg-blush px-4 pt-2 pb-12 text-center sm:px-10">
-        <h2 className="text-[22px] font-bold text-rust">{copy["home.buyDirect.title"]}</h2>
+      <section className="rv bg-blush px-4 pt-2 pb-12 text-center sm:px-10">
+        <h2 className="text-[22px] font-semibold text-rust">{copy["home.buyDirect.title"]}</h2>
         <p className="mx-auto mt-3 max-w-[860px] text-[15px] leading-relaxed">
           <Emphasis text={copy["home.buyDirect.text"]} />
         </p>
@@ -130,7 +140,7 @@ export function BuyDirectBand({ copy }: { copy: Copy }) {
 export function OurPromise({ copy }: { copy: Copy }) {
   return (
     <section
-      className="mx-auto max-w-[1280px] px-4 pt-10 pb-2 text-center sm:px-10"
+      className="rv mx-auto max-w-[1280px] px-4 pt-10 pb-2 text-center sm:px-10"
       aria-labelledby="promise-title"
     >
       <h2 id="promise-title" className="text-[28px] font-medium">
@@ -146,7 +156,7 @@ export function OurPromise({ copy }: { copy: Copy }) {
           .map((b) => (
             <li
               key={b.t}
-              className="relative flex min-w-[190px] flex-col items-center gap-1 overflow-hidden rounded-lg border border-line-soft bg-white px-[22px] py-[18px] transition-[transform,box-shadow,border-color] duration-300 before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:scale-x-0 before:bg-gold before:transition-transform before:duration-500 hover:-translate-y-1.5 hover:border-highlight-line hover:shadow-[0_16px_30px_rgba(43,24,16,.12)] hover:before:scale-x-100"
+              className="relative flex min-w-[190px] flex-col items-center gap-1 overflow-hidden rounded-lg border border-line-soft bg-white px-[22px] py-[18px] transition-[transform,box-shadow,border-color] duration-[350ms] before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:scale-x-0 before:bg-gold before:transition-transform before:duration-[450ms] hover:-translate-y-1.5 hover:border-highlight-line hover:shadow-[0_16px_30px_rgba(43,24,16,.12)] hover:before:scale-x-100"
             >
               <strong className="font-serif text-xl font-semibold text-wood">{b.t}</strong>
               <span className="text-[13px] text-muted">{b.s}</span>
@@ -167,7 +177,7 @@ export function CustomOrderCta({
   copy: Copy;
 }) {
   return (
-    <section className="mx-auto max-w-[1280px] px-4 py-16 sm:px-10">
+    <section className="rv mx-auto max-w-[1280px] px-4 py-16 sm:px-10">
       <div className="flex flex-wrap overflow-hidden rounded-2xl border border-line-soft bg-white">
         <div className="relative h-[260px] min-w-0 flex-[1_1_420px] sm:h-[340px]">
           {imageUrl && (
