@@ -32,7 +32,7 @@ function CredentialsCard({
   credentials: Credentials;
   loginUrl: string;
 }) {
-  const message = `Hello ${credentials.name}, your Laxmi Wood Curving staff login:\nLogin: ${formatIndianMobile(credentials.phone)} (or ${credentials.staffCode})\nTemporary password: ${credentials.password}\nOpen ${loginUrl} — you'll be asked to choose your own password.`;
+  const message = `Hello ${credentials.name}, your Laxmi Wood Carving staff login:\nLogin: ${formatIndianMobile(credentials.phone)} (or ${credentials.staffCode})\nTemporary password: ${credentials.password}\nOpen ${loginUrl} — you'll be asked to choose your own password.`;
   return (
     <div
       role="status"
