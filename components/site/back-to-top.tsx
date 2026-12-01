@@ -15,7 +15,7 @@ export function BackToTop() {
       frame = 0;
       const el = document.scrollingElement ?? document.documentElement;
       const max = el.scrollHeight - el.clientHeight;
-      setShow(el.scrollTop > 700);
+      setShow(el.scrollTop > 600);
       setProgress(max > 0 ? el.scrollTop / max : 0);
     };
     const onScroll = () => {
@@ -42,7 +42,7 @@ export function BackToTop() {
             : "smooth",
         })
       }
-      className="pop-in fixed right-4 bottom-24 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full border-0 bg-card p-0 text-espresso shadow-[0_8px_20px_rgba(43,24,16,.2)] transition-transform hover:-translate-y-[3px] sm:right-6 print:hidden"
+      className="pop-in fixed right-4 bottom-24 z-40 flex size-12 cursor-pointer items-center justify-center rounded-full border-0 bg-wood p-0 text-cream shadow-[0_10px_24px_rgba(36,21,9,.3)] transition-[transform,background-color] duration-300 hover:-translate-y-[3px] hover:bg-espresso sm:right-6 print:hidden"
     >
       <svg
         width="48"
@@ -51,13 +51,13 @@ export function BackToTop() {
         aria-hidden="true"
         className="absolute inset-0 -rotate-90"
       >
-        <circle cx="24" cy="24" r={R} fill="none" stroke="#EFE5D6" strokeWidth="2" />
+        <circle cx="24" cy="24" r={R} fill="none" stroke="rgba(248,246,241,.18)" strokeWidth="2" />
         <circle
           cx="24"
           cy="24"
           r={R}
           fill="none"
-          stroke="#C9973A"
+          stroke="#C7A77A"
           strokeWidth="2"
           strokeDasharray={CIRCUMFERENCE}
           strokeDashoffset={CIRCUMFERENCE * (1 - progress)}

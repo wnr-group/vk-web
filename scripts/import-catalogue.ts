@@ -1,0 +1,210 @@
+/**
+ * One-time import of the design's catalogue (608 hand-carved pieces, their collections and stock)
+ * into the database. Runs during `vercel-build`, after migrations. A marker in `settings` stops it
+ * from running again, so admin edits made afterwards are never overwritten.
+ *
+ *   npx tsx scripts/import-catalogue.ts            # import if not done yet
+ *   npx tsx scripts/import-catalogue.ts --force    # re-run (updates the imported pieces)
+ */
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient, type Prisma } from "@prisma/client";
+
+type Spec = { k: string; v: string };
+type Item = {
+  i: number;
+  sku: string;
+  name: string;
+  slug: string;
+  price: number;
+  mrp: number;
+  photos: number;
+  inStock: boolean;
+  summary: string;
+  description: string;
+  specs: Spec[];
+};
+type Col = { g: string; h: string; l: string; items: number[] };
+type Data = {
+  version: number;
+  groups: string[];
+  cols: Col[];
+  premium: number[];
+  products: Item[];
+};
+
+const MARKER = "catalogue.import";
+/** Design groups that become real categories; a piece's first match is its category. */
+const CATEGORIES = [
+  { name: "Sculptures", slug: "sculptures" },
+  { name: "Wall Mount Panels", slug: "wood-carved-wall-panels" },
+  { name: "Wall Brackets & Others", slug: "wall-brackets-others" },
+];
+const IN_STOCK_QTY = 10;
+
+const url = process.env.DIRECT_URL || process.env.DATABASE_URL;
+if (!url) {
+  console.log("[catalogue] No database URL; skipping import.");
+  process.exit(0);
+}
+const force = process.argv.includes("--force");
+const data = JSON.parse(
+  readFileSync(path.join(import.meta.dirname, "catalogue/products.json"), "utf8"),
+) as Data;
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) });
+
+async function pool<T>(items: T[], size: number, run: (item: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: size }, async () => {
+      while (next < items.length) await run(items[next++]!);
+    }),
+  );
+}
+
+async function main() {
+  const marker = await prisma.setting.findUnique({ where: { key: MARKER } });
+  const done = (marker?.value as { version?: number } | null)?.version ?? 0;
+  if (done >= data.version && !force) {
+    console.log(`[catalogue] Already imported (v${done}); skipping.`);
+    return;
+  }
+  const firstRun = done === 0;
+  console.log(`[catalogue] Importing ${data.products.length} pieces…`);
+
+  const categoryIds = new Map<string, string>();
+  for (const [i, c] of CATEGORIES.entries()) {
+    const row = await prisma.category.upsert({
+      where: { slug: c.slug },
+      create: { name: c.name, slug: c.slug, sortOrder: -10 + i },
+      update: { isActive: true },
+    });
+    categoryIds.set(c.name, row.id);
+  }
+
+  const tagIds = new Map<string, string>();
+  for (const [i, col] of data.cols.entries()) {
+    const row = await prisma.tag.upsert({
+      where: { slug: col.h },
+      create: { slug: col.h, name: col.l, group: col.g, showOnCard: false, sortOrder: 100 + i },
+      update: { name: col.l, group: col.g, showOnCard: false, sortOrder: 100 + i, isActive: true },
+    });
+    tagIds.set(col.h, row.id);
+  }
+  const premium = await prisma.tag.upsert({
+    where: { slug: "premium" },
+    create: { slug: "premium", name: "Premium", tone: "gold", showOnCard: false },
+    update: {},
+  });
+
+  const membership = new Map<number, Col[]>();
+  for (const col of data.cols)
+    for (const i of col.items) membership.set(i, [...(membership.get(i) ?? []), col]);
+
+  const taken = new Set(
+    (
+      await prisma.product.findMany({
+        where: { NOT: { sku: { startsWith: "LWC-" } } },
+        select: { slug: true },
+      })
+    ).map((p) => p.slug),
+  );
+
+  let count = 0;
+  await pool(data.products, 6, async (p) => {
+    const cols = membership.get(p.i) ?? [];
+    const category = CATEGORIES.find((c) => cols.some((col) => col.g === c.name)) ?? CATEGORIES[0]!;
+    const fields = {
+      name: p.name,
+      slug: taken.has(p.slug) ? `${p.slug}-lwc` : p.slug,
+      categoryId: categoryIds.get(category.name)!,
+      summary: p.summary,
+      description: p.description,
+      specs: p.specs as unknown as Prisma.InputJsonValue,
+      status: "PUBLISHED" as const,
+      sortOrder: p.i,
+      inCatalogue: true,
+      inFurnished: true,
+      furnishedPriceMode: p.price > 0 ? ("FIXED" as const) : ("QUOTE" as const),
+      // The design lists rupees; the database stores paise.
+      furnishedPrice: p.price > 0 ? p.price * 100 : null,
+      mrp: p.mrp > 0 ? p.mrp * 100 : null,
+      stock: p.inStock ? IN_STOCK_QTY : 0,
+      dispatchDays: 5,
+      archivedAt: null,
+    };
+    const product = await prisma.product.upsert({
+      where: { sku: p.sku },
+      create: { sku: p.sku, ...fields },
+      update: fields,
+    });
+    const tags = [...new Set(cols.map((c) => tagIds.get(c.h)!))];
+    if (data.premium.includes(p.i)) tags.push(premium.id);
+    await prisma.$transaction([
+      prisma.productImage.deleteMany({ where: { productId: product.id } }),
+      prisma.productImage.createMany({
+        data: Array.from({ length: p.photos }, (_, k) => ({
+          productId: product.id,
+          storageKey: `/catalog/p${String(p.i).padStart(3, "0")}-${k + 1}.webp`,
+          alt: k === 0 ? p.name : `${p.name}, photo ${k + 1}`,
+          sortOrder: k,
+        })),
+      }),
+      prisma.productTag.deleteMany({ where: { productId: product.id } }),
+      prisma.productTag.createMany({
+        data: tags.map((tagId) => ({ productId: product.id, tagId })),
+        skipDuplicates: true,
+      }),
+    ]);
+    if (++count % 100 === 0) console.log(`[catalogue] ${count}/${data.products.length}`);
+  });
+
+  if (firstRun) {
+    // The design's Collection shows only these pieces; older demo products stay in admin,
+    // Custom-Made and Wholesale but leave the public catalogue.
+    const hidden = await prisma.product.updateMany({
+      where: { OR: [{ sku: null }, { NOT: { sku: { startsWith: "LWC-" } } }], inCatalogue: true },
+      data: { inCatalogue: false },
+    });
+    console.log(`[catalogue] Hid ${hidden.count} older products from the Collection.`);
+
+    // Hero copy from the v4 design, on the first (main) home slide.
+    const hero = await prisma.banner.findFirst({
+      where: { placement: "HOME_HERO", isActive: true },
+      orderBy: { sortOrder: "asc" },
+    });
+    if (hero)
+      await prisma.banner.update({
+        where: { id: hero.id },
+        data: {
+          title: "VK Door & Hardwares",
+          subtitle: "Handcrafted Sculpture",
+          ctaLabel: "Explore The Collection",
+          ctaHref: "/products",
+        },
+      });
+
+    // The seed spelt the brand "Curving"; correct it in editable pages.
+    const pages = await prisma.page.findMany({ where: { body: { contains: "Wood Curving" } } });
+    for (const page of pages)
+      await prisma.page.update({
+        where: { id: page.id },
+        data: { body: page.body.replaceAll("Wood Curving", "Wood Carvings") },
+      });
+  }
+
+  await prisma.setting.upsert({
+    where: { key: MARKER },
+    create: { key: MARKER, value: { version: data.version, at: new Date().toISOString() } },
+    update: { value: { version: data.version, at: new Date().toISOString() } },
+  });
+  console.log(`[catalogue] Done: ${count} pieces.`);
+}
+
+main()
+  .catch((error) => {
+    console.error("[catalogue] Import failed:", error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

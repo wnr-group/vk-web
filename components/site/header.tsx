@@ -1,55 +1,33 @@
 import Link from "next/link";
-import { ArrowPill } from "@/components/ui/arrow-pill";
-import { Icon } from "@/components/ui/icons";
-import type { BannerView } from "@/lib/services/content";
-import type { Contact } from "@/lib/validation/settings";
 import { CartLink } from "@/components/shop/cart-link";
-import { AnnouncementBar } from "./announcement-bar";
+import type { Contact } from "@/lib/validation/settings";
 import { BrandLogo } from "./brand-logo";
 import { DesktopNav } from "./desktop-nav";
 import { HeaderShell } from "./header-shell";
 import { MobileMenu } from "./mobile-menu";
 
-const iconClass =
-  "size-11 items-center justify-center rounded-full text-bark no-underline transition-colors hover:bg-sand-2";
-
-export function SiteHeader({
-  ticker,
-  contact,
-  logoUrl,
-}: {
-  ticker: BannerView[];
-  contact: Contact;
-  logoUrl: string | null;
-}) {
+/** Frosted cream header from the v4 design: logo, five links, wholesale, cart and Track order. */
+export function SiteHeader({ contact }: { contact: Contact }) {
   return (
-    <>
-      <AnnouncementBar items={ticker} contact={contact} />
-      <HeaderShell>
-        <BrandLogo logoUrl={logoUrl} />
-        <DesktopNav />
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-          <Link
-            href="/wholesale/login"
-            aria-label="Wholesale account"
-            className={`${iconClass} hidden sm:inline-flex nav:hidden 2xl:inline-flex`}
-          >
-            <Icon name="user" />
-          </Link>
-          <Link
-            href="/products"
-            aria-label="Search products"
-            className={`${iconClass} inline-flex`}
-          >
-            <Icon name="search" />
-          </Link>
-          <CartLink className={`${iconClass} relative inline-flex`} />
-          <ArrowPill href="/contact" tone="gold" className="ml-2.5 max-md:hidden">
-            Get a Quote
-          </ArrowPill>
-          <MobileMenu contact={contact} />
-        </div>
-      </HeaderShell>
-    </>
+    <HeaderShell>
+      <BrandLogo />
+      <DesktopNav />
+      <div className="flex shrink-0 items-center justify-end gap-1.5 nav:min-w-[260px]">
+        <Link
+          href="/wholesale/login"
+          className="nav-underline mr-2.5 py-1.5 text-sm text-muted no-underline transition-colors duration-300 hover:text-bark max-sm:hidden"
+        >
+          Wholesale
+        </Link>
+        <CartLink className="relative inline-flex size-10 items-center justify-center rounded-full text-bark no-underline transition-colors duration-300 hover:bg-gold-soft" />
+        <Link
+          href="/track"
+          className="ml-2 inline-flex h-11 items-center justify-center rounded-full bg-wood px-6 text-sm font-medium whitespace-nowrap text-cream no-underline transition-[background-color,transform,box-shadow] duration-300 hover:-translate-y-px hover:bg-espresso hover:shadow-[0_10px_24px_rgba(73,53,38,.25)] max-sm:hidden"
+        >
+          Track order
+        </Link>
+        <MobileMenu contact={contact} />
+      </div>
+    </HeaderShell>
   );
 }

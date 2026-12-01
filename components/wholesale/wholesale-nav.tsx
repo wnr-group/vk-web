@@ -16,13 +16,13 @@ const LINKS = [
     label: "My quote requests",
     match: (p: string) => p.startsWith("/wholesale/quotes"),
   },
-  { href: "/contact", label: "Contact VK", match: () => false },
+  { href: "/contact", label: "Contact", match: () => false },
 ];
 
 export function WholesaleNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Wholesale" className="flex flex-wrap gap-x-6 gap-y-1">
+    <nav aria-label="Wholesale" className="flex flex-wrap gap-x-8 gap-y-1">
       {LINKS.map((l) => {
         const on = l.match(pathname);
         return (
@@ -31,8 +31,8 @@ export function WholesaleNav() {
             href={l.href}
             aria-current={on ? "page" : undefined}
             className={clsx(
-              "border-b-2 py-1.5 text-[15px] font-medium no-underline",
-              on ? "border-gold text-espresso" : "border-transparent text-bark hover:text-wood",
+              "nav-underline py-1.5 text-sm no-underline transition-colors duration-300 hover:text-bark",
+              on ? "text-bark" : "text-muted",
             )}
           >
             {l.label}

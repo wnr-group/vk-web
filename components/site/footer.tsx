@@ -1,92 +1,76 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Container } from "@/components/ui/primitives";
-import { Icon, type IconName } from "@/components/ui/icons";
 import { footerNav, site } from "@/lib/site";
 import type { Contact, Social } from "@/lib/validation/settings";
-import { NewsletterForm } from "./newsletter-form";
 import { WhatsAppFab } from "./whatsapp-fab";
 
-const titleClass = "font-serif text-[15px] tracking-[0.02em] text-gold-bright";
-const linkClass =
-  "text-sm text-on-dark no-underline transition-[color,padding] duration-200 hover:pl-1 hover:text-white";
+const kicker = "mb-1.5 text-[11.2px] font-medium tracking-[.38em] text-gold uppercase";
+const linkClass = "text-cream/78 no-underline transition-colors duration-250 hover:text-gold-light";
 
-export function SiteFooter({ contact, social: socialLinks }: { contact: Contact; social: Social }) {
-  const social: { label: string; href: string; icon: IconName }[] = [
-    { label: "Instagram", href: socialLinks.instagram, icon: "instagram" },
-    { label: "Facebook", href: socialLinks.facebook, icon: "facebook" },
-    { label: "WhatsApp", href: contact.whatsappHref, icon: "whatsapp" },
-  ];
-
+export function SiteFooter({ contact }: { contact: Contact; social?: Social }) {
   return (
-    <footer className="border-t-[3px] border-gold bg-footer text-on-dark">
-      <div className="mx-auto grid max-w-[1280px] gap-8 px-4 pt-14 pb-7 sm:grid-cols-2 sm:px-10 lg:grid-cols-[1fr_1.2fr_1.6fr_1fr]">
-        {footerNav.map((col) => (
-          <nav key={col.title} aria-label={col.title} className="flex flex-col gap-3">
-            <h2 className={titleClass}>{col.title}</h2>
-            <ul className="flex flex-col gap-3">
+    <footer className="bg-footer pt-16 pb-8 text-sm text-cream">
+      <div className="mx-auto max-w-[1272px] px-4 sm:px-6">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex flex-col gap-[18px]">
+            <Link href="/" aria-label={`${site.brand} — home`} className="w-fit">
+              <Image
+                src="/brand/logo-footer.webp"
+                alt={site.brand}
+                width={480}
+                height={502}
+                className="block h-auto w-24 rounded-[11px] shadow-[0_6px_18px_rgba(0,0,0,.25)]"
+              />
+            </Link>
+            <p className="max-w-[280px] leading-[1.7] text-cream/60">
+              Heirloom wood carvings, shaped slowly by hand.
+            </p>
+          </div>
+
+          {footerNav.map((col) => (
+            <nav key={col.title} aria-label={col.title} className="flex flex-col gap-3">
+              <h2 className={`${kicker} font-sans`}>{col.title}</h2>
               {col.links.map((l) => (
-                <li key={l.label}>
-                  <Link href={l.href} className={linkClass}>
-                    {l.label}
-                  </Link>
-                </li>
+                <Link key={l.label} href={l.href} className={`${linkClass} w-fit`}>
+                  {l.label}
+                </Link>
               ))}
-            </ul>
-          </nav>
-        ))}
+            </nav>
+          ))}
 
-        <div className="flex flex-col gap-3">
-          <h2 className={titleClass}>Join the Laxmi family</h2>
-          <p className="text-sm">New pieces and workshop stories, once a month.</p>
-          <NewsletterForm />
-          <p className="text-sm">
-            {contact.addressShort} ·{" "}
-            <a href={contact.phoneHref} className={linkClass}>
-              {contact.phoneShort}
+          <div className="flex flex-col gap-3 text-cream/80">
+            <h2 className={`${kicker} font-sans`}>Contact</h2>
+            <a href={contact.phoneHref} className={`${linkClass} w-fit`}>
+              Phone: {contact.phoneShort}
             </a>
-          </p>
+            <Link href="/contact" className={`${linkClass} w-fit`}>
+              Contact us
+            </Link>
+            <span>Address: {contact.addressShort}</span>
+            <Link href="/contact" className={`${linkClass} w-fit`}>
+              Get a quote →
+            </Link>
+          </div>
         </div>
 
-        <div className="flex items-start gap-3.5">
-          {social
-            .filter((s) => s.href)
-            .map((s) => (
-              <a
-                key={s.label}
-                href={s.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={s.label}
-                className="inline-flex size-11 items-center justify-center rounded-full text-on-dark transition-colors hover:bg-white/5 hover:text-white"
-              >
-                <Icon name={s.icon} />
-              </a>
-            ))}
-        </div>
-      </div>
-
-      <div className="border-t border-footer-line">
-        <Container className="flex flex-wrap justify-between gap-2 py-4 text-xs text-on-dark-subtle">
+        <div className="mt-12 flex flex-wrap justify-between gap-2.5 border-t border-cream/12 pt-[22px] text-xs text-cream/50">
           <span>
-            © {site.copyrightYear} {site.brand} · {site.tagline}
+            © {site.copyrightYear} {site.brand}
           </span>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-1.5">
-            <Link href="/privacy" className="text-on-dark-subtle no-underline hover:text-white">
+            <Link href="/privacy" className="text-cream/50 no-underline hover:text-cream">
               Privacy
             </Link>
             ·
-            <Link href="/terms" className="text-on-dark-subtle no-underline hover:text-white">
+            <Link href="/terms" className="text-cream/50 no-underline hover:text-cream">
               Terms
             </Link>
             ·
-            <Link
-              href="/shipping-policy"
-              className="text-on-dark-subtle no-underline hover:text-white"
-            >
+            <Link href="/shipping-policy" className="text-cream/50 no-underline hover:text-cream">
               Shipping &amp; returns
             </Link>
           </nav>
-        </Container>
+        </div>
       </div>
       <WhatsAppFab href={contact.whatsappHref} />
     </footer>

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "prisma migrate deploy && next build",
+    "vercel-build": "prisma migrate deploy && tsx scripts/import-catalogue.ts && next build",
+    "catalogue:import": "tsx --env-file-if-exists=.env.local scripts/import-catalogue.ts",
     "start": "next start",
     "lint": "eslint",
     "type-check": "next typegen && tsc --noEmit",

@@ -455,9 +455,9 @@ export const products: SeedProduct[] = [
 export const heroSlides = [
   {
     image: "pillar.jpg",
-    title: "Laxmi Wood Carving",
-    subtitle: "Hand-carved doors, mandirs and panels from our Chennai workshop",
-    ctaLabel: "Explore the collection",
+    title: "VK Door & Hardwares",
+    subtitle: "Handcrafted Sculpture",
+    ctaLabel: "Explore The Collection",
     ctaHref: "/products",
   },
   {
@@ -617,7 +617,7 @@ export const settings = {
 export const legalPages: Record<LegalSlug, { title: string; body: string }> = {
   privacy: {
     title: "Privacy policy",
-    body: `Laxmi Wood Carving ("VK", "we") respects your privacy. This page explains what we collect when you use this website and how we use it.
+    body: `Laxmi Wood Carvings ("VK", "we") respects your privacy. This page explains what we collect when you use this website and how we use it.
 
 ## What we collect
 - Your name, mobile number, email and address when you send an enquiry, a Free Order or buy online.
@@ -637,7 +637,7 @@ You can ask us to correct or delete your details at any time by calling or Whats
   },
   terms: {
     title: "Terms & conditions",
-    body: `These terms apply when you browse this website or order from Laxmi Wood Carving.
+    body: `These terms apply when you browse this website or order from Laxmi Wood Carvings.
 
 ## Prices
 - Prices shown for Furnished and Semi-Furnished pieces include GST.
@@ -654,7 +654,7 @@ An online order is confirmed once payment is received. If we cannot fulfil an or
 For Free Orders we start work after you approve the drawing and pay the agreed advance. Design changes after work starts may change the price and delivery date.
 
 ## Contact
-Laxmi Wood Carving, Ambattur Industrial Estate, Chennai · 78068 20032.`,
+Laxmi Wood Carvings, Ambattur Industrial Estate, Chennai · 78068 20032.`,
   },
   "shipping-policy": {
     title: "Shipping policy",

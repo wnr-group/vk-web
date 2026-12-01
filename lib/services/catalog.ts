@@ -28,6 +28,10 @@ export type ProductCardView = {
   imageAlt: string;
   badge: { name: string; tone: ChipTone } | null;
   cta: CardCta;
+  /** Selling price in rupees when the piece has a fixed price. */
+  price: number | null;
+  mrp: number | null;
+  soldOut: boolean;
 };
 
 export type CategoryView = {
@@ -63,7 +67,20 @@ function toCard(p: CardRow): ProductCardView {
     imageAlt: p.images[0]?.alt || p.name,
     badge: badge ? { name: badge.name, tone: badge.tone } : null,
     cta: cardCta(p),
+    ...pricing(p),
   };
+}
+
+function pricing(p: {
+  inFurnished: boolean;
+  furnishedPriceMode: string | null;
+  furnishedPrice: number | null;
+  mrp: number | null;
+  stock: number | null;
+}) {
+  const price =
+    p.inFurnished && p.furnishedPriceMode === "FIXED" && p.furnishedPrice ? p.furnishedPrice : null;
+  return { price, mrp: p.mrp, soldOut: p.inFurnished && p.stock === 0 };
 }
 
 const visible = {
@@ -99,6 +116,8 @@ export async function listCategories(): Promise<CategoryView[]> {
 
 export type ListProductsInput = {
   category?: string;
+  /** Collection group, e.g. "Sculptures": every piece tagged with any collection in it. */
+  group?: string;
   tag?: string;
   q?: string;
   filters?: string[];
@@ -108,6 +127,7 @@ export type ListProductsInput = {
 
 function catalogueWhere({
   category,
+  group,
   tag,
   q,
   filters = [],
@@ -117,6 +137,7 @@ function catalogueWhere({
     ...visible,
     ...(category ? { category: { slug: category, isActive: true } } : {}),
     ...(tag ? { tags: { some: { tag: { slug: tag, isActive: true } } } } : {}),
+    ...(group && !tag ? { tags: { some: { tag: { group, isActive: true } } } } : {}),
     ...(filters.length ? { filterValues: { hasSome: filters } } : {}),
     ...(query
       ? {
@@ -164,33 +185,84 @@ export async function countByFilterOption(
 
 export async function listProducts({
   category,
+  group,
   tag,
   q,
   filters = [],
   sort = "featured",
   page = 1,
-}: ListProductsInput) {
+  pageSize = PAGE_SIZE,
+}: ListProductsInput & { pageSize?: number }) {
   "use cache";
   cacheTag("catalog");
   cacheLife("hours");
-  const where = catalogueWhere({ category, tag, q, filters });
+  const where = catalogueWhere({ category, group, tag, q, filters });
+  const featured: Prisma.ProductOrderByWithRelationInput[] = [
+    { isFeatured: "desc" },
+    { sortOrder: "asc" },
+    { createdAt: "desc" },
+  ];
   const orderBy: Prisma.ProductOrderByWithRelationInput[] =
-    sort === "newest"
-      ? [{ createdAt: "desc" }]
-      : sort === "name"
-        ? [{ name: "asc" }]
-        : [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }];
+    sort === "low"
+      ? [{ furnishedPrice: { sort: "asc", nulls: "last" } }, ...featured]
+      : sort === "high"
+        ? [{ furnishedPrice: { sort: "desc", nulls: "last" } }, ...featured]
+        : sort === "az"
+          ? [{ name: "asc" }]
+          : featured;
   const total = await prisma.product.count({ where });
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(1, page), pageCount);
   const rows = await prisma.product.findMany({
     where,
     orderBy,
     include: cardInclude,
-    skip: (current - 1) * PAGE_SIZE,
-    take: PAGE_SIZE,
+    skip: (current - 1) * pageSize,
+    take: pageSize,
   });
   return { items: rows.map(toCard), total, page: current, pageCount };
+}
+
+export type CollectionView = { name: string; slug: string; count: number };
+export type CollectionGroupView = { name: string; count: number; collections: CollectionView[] };
+
+/** The catalogue's collection groups (tags with a group), in admin order, with live counts. */
+export async function listCollectionGroups(): Promise<CollectionGroupView[]> {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const tags = await prisma.tag.findMany({
+    where: { isActive: true, NOT: { group: "" } },
+    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    select: {
+      name: true,
+      slug: true,
+      group: true,
+      _count: { select: { products: { where: { product: visible } } } },
+    },
+  });
+  const names = [...new Set(tags.map((t) => t.group))];
+  const counts = await Promise.all(
+    names.map((group) =>
+      prisma.product.count({
+        where: { ...visible, tags: { some: { tag: { group, isActive: true } } } },
+      }),
+    ),
+  );
+  return names.map((name, i) => ({
+    name,
+    count: counts[i]!,
+    collections: tags
+      .filter((t) => t.group === name)
+      .map((t) => ({ name: t.name, slug: t.slug, count: t._count.products })),
+  }));
+}
+
+export async function countCatalogue() {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  return prisma.product.count({ where: visible });
 }
 
 export async function getNewArrivals(limit = 8) {
@@ -245,6 +317,14 @@ export type ProductDetailView = {
   specs: SpecRow[];
   images: { url: string; alt: string }[];
   tags: { name: string; tone: ChipTone }[];
+  /** The most specific collection the piece belongs to (e.g. "Ganesh"), for breadcrumbs. */
+  collection: { name: string; slug: string } | null;
+  price: number | null;
+  mrp: number | null;
+  soldOut: boolean;
+  /** Pieces in stock can go in the cart; null stock means made to order. */
+  stock: number | null;
+  buyable: boolean;
 };
 
 export async function getProductBySlug(slug: string): Promise<ProductDetailView | null> {
@@ -258,11 +338,20 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailView 
       images: { orderBy: { sortOrder: "asc" }, select: { storageKey: true, alt: true } },
       tags: {
         where: { tag: { isActive: true } },
-        select: { tag: { select: { name: true, tone: true, sortOrder: true } } },
+        select: {
+          tag: { select: { name: true, slug: true, tone: true, sortOrder: true, group: true } },
+        },
       },
     },
   });
   if (!p) return null;
+  const collections = p.tags
+    .map((t) => t.tag)
+    .filter((t) => t.group)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const best =
+    collections.find((t) => !/^All /.test(t.name) && t.slug !== "under-10-000") ?? collections[0];
+  const money = pricing(p);
   const polished =
     p.inSemiFurnished && p.semiBasePrice != null && p.semiPolishPrice != null
       ? formatRupees(p.semiBasePrice + p.semiPolishPrice)
@@ -281,9 +370,39 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailView 
     images: p.images.map((i) => ({ url: mediaUrl(i.storageKey)!, alt: i.alt || p.name })),
     tags: p.tags
       .map((t) => t.tag)
+      .filter((t) => !t.group)
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map(({ name, tone }) => ({ name, tone })),
+    collection: best ? { name: best.name, slug: best.slug } : null,
+    ...money,
+    stock: p.stock,
+    buyable: money.price != null,
   };
+}
+
+/** Pieces from the same collection (falling back to the category), for "You may also like". */
+export async function getRelatedInCollection(
+  productId: string,
+  collection: string | null,
+  categorySlug: string,
+  limit = 4,
+) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.findMany({
+    where: {
+      ...visible,
+      id: { not: productId },
+      ...(collection
+        ? { tags: { some: { tag: { slug: collection } } } }
+        : { category: { slug: categorySlug } }),
+    },
+    orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }],
+    include: cardInclude,
+    take: limit,
+  });
+  return rows.map(toCard);
 }
 
 export async function getRelatedProducts(productId: string, categorySlug: string, limit = 4) {

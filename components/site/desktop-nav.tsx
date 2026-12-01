@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icons";
 import { mainNav, type NavLink } from "@/lib/site";
 
 const linkClass =
-  "nav-underline inline-flex items-center gap-1 px-0.5 py-2 text-[15px] text-bark no-underline hover:text-gold-text";
+  "nav-underline inline-flex items-center gap-1 py-1.5 text-sm text-muted no-underline transition-colors duration-300 hover:text-bark aria-[current=page]:text-bark";
 
 export function DesktopNav() {
   return (
@@ -47,7 +47,7 @@ function Nav({ pathname }: { pathname: string }) {
     <nav
       ref={navRef}
       aria-label="Main"
-      className="hidden min-w-0 flex-1 items-center justify-center gap-3.5 whitespace-nowrap nav:flex 2xl:gap-5"
+      className="hidden min-w-0 flex-1 items-center justify-center gap-8 whitespace-nowrap nav:flex xl:gap-9"
     >
       {mainNav.map((item, i) =>
         "children" in item ? (
@@ -84,7 +84,11 @@ function Nav({ pathname }: { pathname: string }) {
           <Link
             key={item.label}
             href={item.href}
-            aria-current={pathname === item.href ? "page" : undefined}
+            aria-current={
+              pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`))
+                ? "page"
+                : undefined
+            }
             className={linkClass}
           >
             {item.label}

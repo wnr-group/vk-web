@@ -5,7 +5,7 @@ import { listPublishedStories } from "@/lib/services/stories";
 
 export const metadata: Metadata = {
   title: "From the Workshop",
-  description: "Stories, guides and craft notes from the Laxmi Wood Carving workshop in Chennai.",
+  description: "Stories, guides and craft notes from the Laxmi Wood Carvings workshop in Chennai.",
 };
 
 export default async function StoriesPage() {

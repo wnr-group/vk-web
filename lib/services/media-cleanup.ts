@@ -3,7 +3,10 @@ import { prisma } from "@/lib/db";
 import { BUCKETS, removeFiles } from "@/lib/storage";
 
 export async function removeUnusedMedia(keys: (string | null | undefined)[]) {
-  const candidates = [...new Set(keys.filter((k): k is string => Boolean(k)))];
+  // Paths like "/catalog/…" are files shipped with the site, not storage objects.
+  const candidates = [
+    ...new Set(keys.filter((k): k is string => Boolean(k) && !k!.startsWith("/"))),
+  ];
   if (candidates.length === 0) return;
   const [banners, products, stories, categories, settings] = await Promise.all([
     prisma.banner.findMany({

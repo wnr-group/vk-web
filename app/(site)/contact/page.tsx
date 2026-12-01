@@ -23,7 +23,7 @@ export default async function ContactPage({ searchParams }: PageProps<"/contact"
     <Container className="flex flex-col gap-8 pt-12 pb-[88px]">
       <div className="flex max-w-[680px] flex-col gap-2">
         <Kicker>Contact · Get a Quote</Kicker>
-        <h1 className="text-[34px] sm:text-[44px]">Tell us what you need</h1>
+        <h1 className="text-[40px] sm:text-[51px]">Tell us what you need</h1>
         <p className="text-[17px] text-muted">
           Send an enquiry or quote request and we will reply within 1 working day. Prefer to talk?
           Call or WhatsApp us.

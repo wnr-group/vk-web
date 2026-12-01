@@ -92,6 +92,8 @@ model Product {
   catalogPriceFrom    Int?                @map("catalog_price_from")
   catalogPriceUnit    String?             @map("catalog_price_unit")
   catalogPriceIsFrom  Boolean             @default(false) @map("catalog_price_is_from")
+  /// List price shown struck through next to the selling price.
+  mrp                 Int?
   moq                 Int?
   moqUnit             String?             @map("moq_unit")
   furnishedPriceMode  FurnishedPriceMode? @map("furnished_price_mode")
@@ -139,12 +141,15 @@ model Tag {
   slug       String       @unique
   tone       ChipTone     @default(gold)
   showOnCard Boolean      @default(true) @map("show_on_card")
+  /// Collection group on the public catalogue ("Sculptures", "Wall Mount Panels"…); empty for plain tags.
+  group      String       @default("")
   sortOrder  Int          @default(0) @map("sort_order")
   isActive   Boolean      @default(true) @map("is_active")
   createdAt  DateTime     @default(now()) @map("created_at")
   updatedAt  DateTime     @updatedAt @map("updated_at")
   products   ProductTag[]
 
+  @@index([group, sortOrder])
   @@map("tags")
 }
 

@@ -1,11 +1,11 @@
 import { BackToTop } from "@/components/site/back-to-top";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
-import { getBanners } from "@/lib/services/content";
+import { RevealOnScroll } from "@/components/site/reveal-on-scroll";
 import { getSiteSettings } from "@/lib/services/settings";
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
-  const [settings, ticker] = await Promise.all([getSiteSettings(), getBanners("TICKER")]);
+  const settings = await getSiteSettings();
   return (
     <>
       <a
@@ -14,7 +14,8 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       >
         Skip to content
       </a>
-      <SiteHeader ticker={ticker} contact={settings.contact} logoUrl={settings.images.logo} />
+      <RevealOnScroll />
+      <SiteHeader contact={settings.contact} />
       <main id="main" className="flex-1">
         {children}
       </main>

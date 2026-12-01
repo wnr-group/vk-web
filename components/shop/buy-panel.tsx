@@ -58,8 +58,8 @@ export function BuyPanel({
           />
         )}
         <Button
-          variant="dark"
-          className="flex-[1_1_160px]"
+          variant="line"
+          className="min-h-[52px] flex-[1_1_160px] text-[14.5px]"
           onClick={() => {
             if (add()) setAdded(qty);
           }}
@@ -67,23 +67,23 @@ export function BuyPanel({
           Add to cart
         </Button>
         <Button
-          className="flex-[1_1_160px]"
+          className="min-h-[52px] flex-[1_1_160px] text-[14.5px]"
           onClick={() => {
             if (add()) router.push("/checkout");
           }}
         >
-          Buy now
+          Buy it now
         </Button>
       </div>
       {added !== null && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-[10px] bg-espresso px-3.5 py-3 text-sm text-cream"
+          className="flex animate-drop items-center justify-between gap-3 rounded-[10px] bg-espresso px-3.5 py-3 text-sm text-cream"
         >
           {channel === "FURNISHED"
             ? `Added ${added} to your cart`
             : `Added — ${polish ? "with polishing" : "unpolished"}`}
-          <Link href="/cart" className={buttonClass({ variant: "gold", size: "sm" })}>
+          <Link href="/cart" className={buttonClass({ variant: "onDark", size: "sm" })}>
             View cart
           </Link>
         </div>

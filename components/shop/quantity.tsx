@@ -16,14 +16,14 @@ export function QuantityStepper({
   compact?: boolean;
 }) {
   const button = clsx(
-    "cursor-pointer border-0 bg-transparent text-espresso disabled:opacity-40",
+    "cursor-pointer border-0 bg-transparent text-wood disabled:opacity-40",
     compact ? "size-10 text-lg" : "size-11 text-xl",
   );
   return (
     <div
       role="group"
       aria-label={label}
-      className="flex items-center rounded-lg border border-input-line bg-white"
+      className="flex items-center rounded-full border border-wood/30"
     >
       <button
         type="button"
@@ -36,7 +36,7 @@ export function QuantityStepper({
       </button>
       <span
         aria-live="polite"
-        className={clsx("text-center font-semibold", compact ? "min-w-7" : "min-w-9")}
+        className={clsx("text-center text-[15px]", compact ? "min-w-7" : "min-w-9")}
       >
         {value}
       </span>

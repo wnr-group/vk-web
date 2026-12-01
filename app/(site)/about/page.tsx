@@ -37,9 +37,9 @@ export default async function AboutPage() {
   return (
     <>
       <Container className="flex flex-wrap items-center gap-12 py-12 sm:py-16">
-        <div className="flex flex-[1_1_460px] flex-col gap-[18px]">
+        <div className="rv flex flex-[1_1_460px] flex-col gap-[18px]">
           <Kicker>About VK</Kicker>
-          <h1 className="text-[36px] leading-[1.08] sm:text-5xl">
+          <h1 className="text-[40px] leading-[1.08] sm:text-[55px]">
             Wood, worked by hand —{" "}
             <span className="text-gold-text">crafted for a better tomorrow</span>
           </h1>
@@ -55,7 +55,10 @@ export default async function AboutPage() {
             </ButtonLink>
           </div>
         </div>
-        <div className="relative h-[300px] min-w-0 flex-[1_1_420px] overflow-hidden rounded-xl sm:h-[420px]">
+        <div
+          className="rv relative h-[300px] min-w-0 flex-[1_1_420px] overflow-hidden rounded-xl sm:h-[420px]"
+          style={{ "--d": ".15s" } as React.CSSProperties}
+        >
           {images.aboutHero && (
             <Image
               src={images.aboutHero}
@@ -73,7 +76,7 @@ export default async function AboutPage() {
         <Container className="grid grid-cols-2 gap-6 text-center md:grid-cols-4">
           {facts.map((f) => (
             <div key={f.l} className="flex flex-col gap-1">
-              <span className="font-serif text-[34px] font-bold text-wood">{f.v}</span>
+              <span className="font-serif text-[39px] text-wood">{f.v}</span>
               <span className="text-[13px] text-muted">{f.l}</span>
             </div>
           ))}
@@ -81,13 +84,17 @@ export default async function AboutPage() {
       </section>
 
       <Container className="flex flex-col gap-8 pt-20">
-        <div className="flex max-w-[640px] flex-col gap-2">
+        <div className="rv flex max-w-[640px] flex-col gap-2">
           <Kicker>Craftsmanship</Kicker>
-          <h2 className="text-[34px]">From board to finished carving</h2>
+          <h2 className="text-[39px]">From board to finished carving</h2>
         </div>
         <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {craft.map((c) => (
-            <li key={c.n} className="flex flex-col gap-3">
+            <li
+              key={c.n}
+              className="rv flex flex-col gap-3"
+              style={{ "--d": `${(c.n - 1) * 0.08}s` } as React.CSSProperties}
+            >
               <div className="relative h-[200px] overflow-hidden rounded-[10px] bg-linen">
                 {images[c.slot] && (
                   <Image
@@ -95,7 +102,7 @@ export default async function AboutPage() {
                     alt={c.t}
                     fill
                     sizes="(min-width: 1024px) 25vw, 50vw"
-                    className="object-cover"
+                    className="object-cover transition-transform duration-[1100ms] ease-[cubic-bezier(.22,1,.36,1)] hover:scale-105"
                   />
                 )}
               </div>
@@ -108,16 +115,16 @@ export default async function AboutPage() {
       </Container>
 
       <Container className="flex flex-wrap gap-10 pt-[88px] pb-24">
-        <div className="flex flex-[1_1_320px] flex-col gap-2.5">
+        <div className="rv flex flex-[1_1_320px] flex-col gap-2.5">
           <Kicker>Why customers trust VK</Kicker>
-          <h2 className="text-[34px]">What you can count on</h2>
+          <h2 className="text-[39px]">What you can count on</h2>
           <p className="text-muted">
             Whether you buy one carved panel or a truckload of plywood, the promise is the same.
           </p>
         </div>
         <div className="grid flex-[2_1_560px] gap-4 sm:grid-cols-2">
           {trust.map((t) => (
-            <Card key={t.t} className="flex gap-3.5 p-[22px]">
+            <Card key={t.t} className="rv flex gap-3.5 p-[22px]">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-chip-gold text-chip-gold-fg">
                 <Icon name="check" />
               </span>
@@ -130,16 +137,22 @@ export default async function AboutPage() {
         </div>
       </Container>
 
-      <section className="bg-umber py-14">
+      <section className="bg-wood py-14">
         <Container className="flex flex-wrap items-center justify-between gap-5">
-          <h2 className="max-w-[620px] text-[26px] text-on-dark-strong sm:text-[30px]">
+          <h2 className="rv max-w-[620px] text-[28px] text-on-dark sm:text-[34px]">
             Have a design in mind? We will build it — and you can watch every stage.
           </h2>
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href="/custom-made/free-order">Place a Custom Order</ButtonLink>
+            <ButtonLink
+              href="/custom-made/free-order"
+              variant="onDark"
+              className="!border-gold !bg-gold !text-cocoa hover:!bg-cream"
+            >
+              Place a Custom Order
+            </ButtonLink>
             <a
               href={contact.whatsappHref}
-              className="inline-flex min-h-11 items-center rounded-lg border border-gold px-5 text-[15px] font-semibold text-on-dark-strong no-underline hover:bg-white/5 hover:text-white"
+              className="inline-flex min-h-11 items-center rounded-full border border-cream/60 bg-[rgba(58,38,24,.5)] px-6 text-sm font-medium text-cream no-underline transition-colors duration-300 hover:bg-cream hover:text-espresso"
             >
               WhatsApp us
             </a>

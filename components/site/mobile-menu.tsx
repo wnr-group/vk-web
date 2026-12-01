@@ -9,8 +9,7 @@ import { mainNav, site } from "@/lib/site";
 import type { Contact } from "@/lib/validation/settings";
 
 const extraLinks = [
-  { label: "About us", href: "/about" },
-  { label: "Contact us", href: "/contact" },
+  { label: "Track order", href: "/track" },
   { label: "Wholesale login", href: "/wholesale/login" },
 ];
 
@@ -46,7 +45,7 @@ export function MobileMenu({ contact }: { contact: Contact }) {
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between border-b border-header-line px-5 py-3">
-            <span className="font-serif text-lg font-semibold text-wood">{site.brand}</span>
+            <span className="font-serif text-xl text-wood">{site.brand}</span>
             <button
               type="button"
               aria-label="Close menu"
@@ -82,14 +81,14 @@ export function MobileMenu({ contact }: { contact: Contact }) {
             <div className="flex gap-3">
               <a
                 href={contact.phoneHref}
-                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg border border-line-strong bg-white text-sm font-semibold no-underline"
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-wood/30 text-sm font-medium text-wood no-underline"
               >
                 <Icon name="phone" size="s" className="text-gold-text" />
                 Call
               </a>
               <a
                 href={contact.whatsappHref}
-                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-whatsapp text-sm font-semibold text-white no-underline"
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-whatsapp text-sm font-medium text-white no-underline"
               >
                 <Icon name="whatsapp" size="s" />
                 WhatsApp
@@ -140,7 +139,7 @@ function MainLinks({ pathname }: { pathname: string }) {
             <Link
               href={item.href}
               aria-current={pathname === item.href ? "page" : undefined}
-              className="flex min-h-12 items-center rounded-lg px-3 text-base font-medium text-bark no-underline hover:bg-sand aria-[current=page]:text-gold-text"
+              className="flex min-h-12 items-center rounded-lg px-3 font-serif text-[22px] text-bark no-underline hover:bg-sand aria-[current=page]:text-gold-text"
             >
               {item.label}
             </Link>

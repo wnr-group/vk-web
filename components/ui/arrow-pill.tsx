@@ -3,9 +3,8 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 const tones = {
-  gold: "border-gold bg-gold text-espresso text-sm font-semibold py-2 pr-2 pl-[18px] shadow-[0_4px_12px_rgba(201,151,58,.18)]",
-  light:
-    "border-gold-line bg-card text-espresso text-[13px] py-1.5 pr-1.5 pl-4 shadow-[0_4px_12px_rgba(201,151,58,.18)]",
+  gold: "border-wood bg-wood text-cream text-sm font-medium py-2 pr-2 pl-[18px]",
+  light: "border-wood/30 bg-transparent text-wood text-[13px] py-1.5 pr-1.5 pl-4",
 } as const;
 
 export function ArrowPill({
@@ -18,7 +17,7 @@ export function ArrowPill({
     <Link
       className={clsx(
         "pill-sweep inline-flex shrink-0 items-center gap-2.5 rounded-full border no-underline transition-[color,gap,box-shadow] duration-300",
-        "hover:gap-3.5 hover:text-cream hover:shadow-[0_8px_20px_rgba(201,151,58,.32)]",
+        "hover:gap-3.5 hover:text-cream hover:shadow-[0_10px_24px_rgba(73,53,38,.2)]",
         "[&:hover>span]:translate-x-0.5 [&:hover>span]:bg-gold [&:hover>span]:text-espresso",
         tones[tone],
         className,

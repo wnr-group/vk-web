@@ -1,50 +1,34 @@
+import clsx from "clsx";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AutoSubmitForm, AutoSubmitSelect } from "@/components/site/auto-submit";
-import { CatalogueCard } from "@/components/site/catalogue-card";
-import { Card } from "@/components/ui/card";
+import { PieceCard } from "@/components/site/piece-card";
 import { Icon } from "@/components/ui/icons";
-import { pillClass } from "@/components/ui/pill";
-import { Container } from "@/components/ui/primitives";
-import { SORTS, type FilterGroup, type SortKey } from "@/lib/catalog";
-import {
-  countByCategory,
-  countByFilterOption,
-  listCategories,
-  listProducts,
-} from "@/lib/services/catalog";
+import { SORTS, type SortKey } from "@/lib/catalog";
+import { listCollectionGroups, listProducts } from "@/lib/services/catalog";
 
 export const metadata: Metadata = {
-  title: "Products & Carvings",
-  description: "Plywood, veneers, carved doors, wall panels, deity carvings and pooja mandirs.",
+  title: "The Complete Collection",
+  description:
+    "Hand-carved wooden deities, sculptures, wall panels and brackets, made by our artisans.",
 };
 
 type Params = Record<string, string | string[] | undefined>;
+type Query = { group?: string; collection?: string; q?: string; sort?: string; page?: number };
 
 const FORM_ID = "catalogue";
+const wrap = "mx-auto max-w-[1272px] px-4 sm:px-6";
 
 function one(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
-function many(v: string | string[] | undefined) {
-  return (Array.isArray(v) ? v : v ? [v] : []).filter(Boolean);
-}
-
-function href(params: {
-  category?: string;
-  tag?: string;
-  q?: string;
-  f?: string[];
-  sort?: string;
-  page?: number;
-}) {
+function href(params: Query) {
   const sp = new URLSearchParams();
-  if (params.category) sp.set("category", params.category);
-  if (params.tag) sp.set("tag", params.tag);
+  if (params.group) sp.set("group", params.group);
+  if (params.collection) sp.set("collection", params.collection);
   if (params.q) sp.set("q", params.q);
-  params.f?.forEach((f) => sp.append("f", f));
   if (params.sort && params.sort !== "featured") sp.set("sort", params.sort);
   if (params.page && params.page > 1) sp.set("page", String(params.page));
   const s = sp.toString();
@@ -53,254 +37,294 @@ function href(params: {
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {
   return (
-    <>
-      <Container className="flex flex-col gap-5 pt-10">
-        <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-          <Link href="/" className="text-gold-text">
-            Home
-          </Link>{" "}
-          / Products &amp; Carvings
-        </nav>
-      </Container>
-      <Suspense fallback={<CatalogueSkeleton />}>
-        <Catalogue searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<CatalogueSkeleton />}>
+      <Catalogue searchParams={searchParams} />
+    </Suspense>
   );
 }
 
 async function Catalogue({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
+  // `tag` is the older name for a collection and still arrives from saved links.
+  let collection = one(sp.collection) ?? one(sp.tag);
+  let group = one(sp.group);
   const category = one(sp.category);
-  const tag = one(sp.tag);
   const q = one(sp.q)?.trim() || undefined;
-  const filters = many(sp.f);
   const sortParam = one(sp.sort);
   const sort: SortKey = sortParam && sortParam in SORTS ? (sortParam as SortKey) : "featured";
   const page = Math.max(1, Number(one(sp.page)) || 1);
 
-  const [categories, result, categoryCounts] = await Promise.all([
-    listCategories(),
-    listProducts({ category, tag, q, filters, sort, page }),
-    countByCategory({ tag, q, filters }),
-  ]);
-  const active = categories.find((c) => c.slug === category);
-  const groups: FilterGroup[] = active
-    ? active.filterGroups
-    : Object.values(
-        categories
-          .flatMap((c) => c.filterGroups)
-          .reduce<Record<string, FilterGroup>>((acc, g) => {
-            const key = g.name;
-            acc[key] = {
-              name: g.name,
-              options: [...new Set([...(acc[key]?.options ?? []), ...g.options])],
-            };
-            return acc;
-          }, {}),
-      );
-  const optionCounts = await countByFilterOption({ category, tag, q }, [
-    ...new Set(groups.flatMap((g) => g.options)),
-  ]);
-  const totalAll = categoryCounts.total;
-  const heading = tag === "premium" ? "Masterpieces" : (active?.name ?? "Products & Carvings");
+  const groups = await listCollectionGroups();
+  const owner = collection
+    ? groups.find((g) => g.collections.some((c) => c.slug === collection))
+    : undefined;
+  if (owner) group = owner.name;
+  const activeGroup = groups.find((g) => g.name === group);
+  if (!activeGroup) group = undefined;
+  const subs = activeGroup?.collections ?? [];
+  // The first collection in a group is its "All …" chip, so picking it means the whole group.
+  if (collection && subs[0]?.slug === collection && subs.length > 1) collection = undefined;
+  const activeCollection = subs.find((c) => c.slug === collection);
+
+  const result = await listProducts({
+    group,
+    tag: collection,
+    category,
+    q,
+    sort,
+    page,
+  });
+  const { items, total, pageCount } = result;
+  const current = result.page;
+  const base: Query = { group, collection, q, sort };
+
+  const title =
+    activeCollection && subs.length > 1
+      ? activeCollection.name
+      : (activeGroup?.name ?? (collection ? "Collection" : "The Complete Collection"));
+  const crumb = activeCollection?.name ?? activeGroup?.name ?? "All products";
+
+  const pages: (number | "…")[] = [];
+  for (let n = 1; n <= pageCount; n++)
+    if (n === 1 || n === pageCount || Math.abs(n - current) <= 2) pages.push(n);
+    else if (pages.at(-1) !== "…") pages.push("…");
+
+  const first = (current - 1) * 24 + 1;
+  const last = Math.min(current * 24, total);
 
   return (
     <>
-      <Container className="flex flex-col gap-5 pt-1">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-[34px] sm:text-[40px]">{heading}</h1>
-            <p className="mt-1.5 text-muted">
-              Browse by category. Tap any product for photos, specifications and an enquiry form.
-            </p>
+      <section className="bg-[radial-gradient(ellipse_60%_80%_at_50%_0%,var(--color-gold-soft),transparent_75%)] pt-11 pb-2">
+        <div className={wrap}>
+          <nav aria-label="Breadcrumb" className="text-[12.5px] text-faint">
+            <Link href="/" className="text-faint no-underline hover:text-wood">
+              Home
+            </Link>{" "}
+            /{" "}
+            <Link href="/products" className="text-faint no-underline hover:text-wood">
+              Collection
+            </Link>{" "}
+            / <span className="text-wood">{crumb}</span>
+          </nav>
+          <div className="mt-[26px] flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <p className="text-[11.2px] font-medium tracking-[.38em] text-gold-text uppercase">
+                Our collections
+              </p>
+              <h1 className="mt-3.5 font-serif text-[44px] leading-none tracking-[-.025em] text-wood sm:text-6xl">
+                {title}
+              </h1>
+              <p className="mt-3.5 text-[15px] text-muted">
+                {total} handcrafted {total === 1 ? "piece" : "pieces"}
+              </p>
+            </div>
+            <AutoSubmitForm
+              id={FORM_ID}
+              action="/products"
+              label="Search and sort the collection"
+              className="relative min-w-[260px] flex-[0_1_380px]"
+            >
+              {group && <input type="hidden" name="group" value={group} />}
+              {collection && <input type="hidden" name="collection" value={collection} />}
+              <label>
+                <span className="sr-only">Search the collection</span>
+                <Icon
+                  name="search"
+                  className="pointer-events-none absolute top-[13px] left-[17px] text-faint"
+                />
+                <input
+                  type="search"
+                  name="q"
+                  defaultValue={q}
+                  placeholder="Search Ganesh, elephant bracket, panel…"
+                  className="h-[46px] w-full rounded-full border border-line bg-card pr-5 pl-[46px] text-sm text-ink"
+                />
+              </label>
+            </AutoSubmitForm>
           </div>
-          <label className="relative min-w-[260px] flex-[0_1_380px]">
-            <span className="sr-only">Search products</span>
-            <Icon name="search" className="absolute top-3 left-3 text-muted" />
-            <input
+
+          <div
+            role="tablist"
+            aria-label="Collection"
+            className="mt-[30px] flex gap-[30px] overflow-x-auto border-b border-line"
+          >
+            {[{ name: "All", count: 0 }, ...groups].map((g) => {
+              const on = g.name === "All" ? !group : g.name === group;
+              return (
+                <Link
+                  key={g.name}
+                  role="tab"
+                  aria-selected={on}
+                  href={href({ group: g.name === "All" ? undefined : g.name, q, sort })}
+                  className={clsx(
+                    "relative shrink-0 px-0.5 py-3.5 text-sm whitespace-nowrap no-underline transition-colors duration-300 hover:text-wood",
+                    on
+                      ? "font-medium text-wood after:absolute after:inset-x-0 after:bottom-1.5 after:h-px after:bg-gold-text"
+                      : "text-faint",
+                  )}
+                >
+                  {g.name}
+                </Link>
+              );
+            })}
+          </div>
+
+          {subs.length > 1 && activeGroup && (
+            <div aria-label="Category" className="mt-[18px] flex flex-wrap gap-2">
+              {subs.map((c, i) => {
+                const on = i === 0 ? !collection : collection === c.slug;
+                return (
+                  <Link
+                    key={c.slug}
+                    aria-current={on || undefined}
+                    href={href({
+                      group,
+                      collection: i === 0 ? undefined : c.slug,
+                      q,
+                      sort,
+                    })}
+                    className={clsx(
+                      "inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-[13px] no-underline transition-[background-color,color,border-color] duration-250",
+                      on
+                        ? "border-wood bg-wood text-cream"
+                        : "border-wood/20 text-wood hover:border-wood",
+                    )}
+                  >
+                    {c.name}
+                    <span className="text-xs opacity-60">
+                      {i === 0 ? activeGroup.count : c.count}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className={`${wrap} pt-7 pb-24`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-[13px] text-muted" aria-live="polite">
+            {total ? `Showing ${first}–${last} of ${total} pieces` : "No pieces found"}
+          </span>
+          <label className="relative flex items-center gap-2.5 text-[13px] text-muted">
+            Sort by
+            <AutoSubmitSelect
               form={FORM_ID}
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="Search plywood, panels, doors…"
-              className="block min-h-11 w-full rounded-lg border border-input-line bg-white py-2.5 pr-3 pl-[42px] text-[15px] outline-none focus-visible:border-gold"
+              name="sort"
+              defaultValue={sort}
+              className="h-[42px] cursor-pointer appearance-none rounded-full border border-line bg-card pr-10 pl-[18px] text-[13.5px] text-ink"
+            >
+              {Object.entries(SORTS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </AutoSubmitSelect>
+            <Icon
+              name="chevronDown"
+              size="s"
+              className="pointer-events-none absolute top-[13px] right-[15px] text-faint"
             />
           </label>
         </div>
-        <nav aria-label="Category" className="flex flex-wrap gap-2">
-          <Link
-            href={href({ tag, q, f: filters, sort })}
-            aria-current={!category ? "true" : undefined}
-            className={pillClass(!category)}
-          >
-            All <span className="ml-1.5 opacity-70">{totalAll}</span>
-          </Link>
-          {categories
-            .map((c) => ({ ...c, matches: categoryCounts.byId[c.id] ?? 0 }))
-            .map((c) => (
-              <Link
-                key={c.slug}
-                href={href({ category: c.slug, tag, q, f: filters, sort })}
-                aria-current={c.slug === category ? "true" : undefined}
-                className={pillClass(c.slug === category)}
-              >
-                {c.name} <span className="ml-1.5 opacity-70">{c.matches}</span>
-              </Link>
-            ))}
-        </nav>
-      </Container>
 
-      <Container className="flex flex-wrap items-start gap-7 pt-7 pb-[88px]">
-        <AutoSubmitForm
-          id={FORM_ID}
-          action="/products"
-          label="Filters"
-          className="w-full lg:max-w-[280px] lg:flex-[1_1_240px]"
-        >
-          <Card className="flex flex-col gap-5 p-5">
-            <div className="flex items-center justify-between">
-              <span className="font-bold">Filters</span>
-              <Link href={href({ category, tag })} className="text-sm font-semibold text-gold-text">
-                Clear
+        {total === 0 ? (
+          <div className="py-20 text-center text-muted">
+            <p className="font-serif text-3xl text-wood">
+              {q ? `No pieces match “${q}”` : "Nothing here yet"}
+            </p>
+            <p className="mt-2.5">
+              Try another word, or{" "}
+              <Link href="/products" className="text-gold-text">
+                browse the whole collection
               </Link>
-            </div>
-            {category && <input type="hidden" name="category" value={category} />}
-            {tag && <input type="hidden" name="tag" value={tag} />}
-            {groups.map((g, i) => (
-              <fieldset
-                key={g.name}
-                className={
-                  i > 0
-                    ? "flex flex-col gap-2.5 border-t border-line pt-5"
-                    : "flex flex-col gap-2.5"
-                }
-              >
-                <legend className="mb-1 text-[13px] font-semibold">{g.name}</legend>
-                {g.options.map((o) => {
-                  const n = optionCounts[o] ?? 0;
-                  return (
-                    <label
-                      key={o}
-                      className="flex min-h-7 cursor-pointer items-center gap-2 text-[13px]"
-                    >
-                      <input
-                        type="checkbox"
-                        name="f"
-                        value={o}
-                        defaultChecked={filters.includes(o)}
-                        className="size-4 accent-gold-text"
-                      />
-                      <span className="flex-1">{o}</span>
-                      <span className="text-xs text-muted">{n}</span>
-                    </label>
-                  );
-                })}
-              </fieldset>
-            ))}
-            <noscript>
-              <button
-                type="submit"
-                className="min-h-9 w-full rounded-lg bg-gold text-sm font-semibold"
-              >
-                Apply filters
-              </button>
-            </noscript>
-          </Card>
-        </AutoSubmitForm>
-
-        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <span className="text-[13px] text-muted">
-              Showing <strong className="text-espresso">{result.total}</strong> products in{" "}
-              {active?.name ?? "all categories"}
-              {q && (
-                <>
-                  {" "}
-                  for “{q}” ·{" "}
-                  <Link href={href({ category, tag, f: filters, sort })} className="text-gold-text">
-                    clear search
-                  </Link>
-                </>
-              )}
-            </span>
-            <label className="flex items-center gap-2 text-[13px]">
-              Sort
-              <AutoSubmitSelect
-                form={FORM_ID}
-                name="sort"
-                defaultValue={sort}
-                className="min-h-9 rounded-lg border border-input-line bg-white px-2.5 py-1 text-sm"
-              >
-                {Object.entries(SORTS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </AutoSubmitSelect>
-            </label>
+              .
+            </p>
           </div>
+        ) : (
+          <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-7 sm:gap-y-12 lg:grid-cols-4">
+            {items.map((p, i) => (
+              <PieceCard
+                key={p.id}
+                product={p}
+                className="rv"
+                style={{ "--d": `${((i % 4) * 0.06).toFixed(2)}s` } as React.CSSProperties}
+              />
+            ))}
+          </ul>
+        )}
 
-          {result.items.length > 0 ? (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-[18px]">
-              {result.items.map((p) => (
-                <CatalogueCard key={p.id} product={p} />
-              ))}
-            </div>
-          ) : (
-            <Card className="flex flex-col items-center gap-3 p-10 text-center">
-              <span className="font-serif text-xl font-semibold">
-                No products match these filters
-              </span>
-              <p className="text-muted">Try another category or clear the filters.</p>
-              <Link href="/products" className="font-semibold text-gold-text">
-                Show all products
-              </Link>
-            </Card>
-          )}
-
-          {result.pageCount > 1 && (
-            <nav aria-label="Pages" className="flex flex-wrap justify-center gap-1.5 pt-4">
-              {Array.from({ length: result.pageCount }, (_, i) => i + 1).map((n) => (
-                <Link
-                  key={n}
-                  href={href({ category, tag, q, f: filters, sort, page: n })}
-                  aria-current={n === result.page ? "page" : undefined}
-                  className={pillClass(n === result.page)}
-                >
+        {pageCount > 1 && (
+          <nav
+            aria-label="Pages"
+            className="mt-16 flex flex-wrap items-center justify-center gap-1.5"
+          >
+            <PageLink to={current > 1 ? href({ ...base, page: current - 1 }) : null}>
+              ← Prev
+            </PageLink>
+            {pages.map((n, i) =>
+              n === "…" ? (
+                <span key={`gap-${i}`} className="px-2 text-wood">
+                  …
+                </span>
+              ) : (
+                <PageLink key={n} to={href({ ...base, page: n })} current={n === current}>
                   {n}
-                </Link>
-              ))}
-              {result.page < result.pageCount && (
-                <Link
-                  href={href({ category, tag, q, f: filters, sort, page: result.page + 1 })}
-                  className={pillClass()}
-                >
-                  Next →
-                </Link>
-              )}
-            </nav>
-          )}
-        </div>
-      </Container>
+                </PageLink>
+              ),
+            )}
+            <PageLink to={current < pageCount ? href({ ...base, page: current + 1 }) : null}>
+              Next →
+            </PageLink>
+          </nav>
+        )}
+        <p className="mx-auto mt-10 max-w-[620px] text-center text-[12.5px] leading-[1.7] text-faint">
+          Prices include GST. MRP shown struck through; the selling price is after the discount.
+          Every piece is hand-carved, so grain and colour vary slightly from the photos.
+        </p>
+      </section>
     </>
+  );
+}
+
+function PageLink({
+  to,
+  current,
+  children,
+}: {
+  to: string | null;
+  current?: boolean;
+  children: React.ReactNode;
+}) {
+  const cls = clsx(
+    "inline-flex h-10 min-w-10 items-center justify-center rounded-full border px-3 text-sm no-underline",
+    current
+      ? "border-wood bg-wood text-cream"
+      : "border-transparent text-wood hover:border-wood/30",
+  );
+  if (!to)
+    return (
+      <span aria-disabled="true" className={clsx(cls, "opacity-35")}>
+        {children}
+      </span>
+    );
+  return (
+    <Link href={to} aria-current={current ? "page" : undefined} className={cls}>
+      {children}
+    </Link>
   );
 }
 
 function CatalogueSkeleton() {
   return (
-    <Container className="flex animate-pulse flex-col gap-6 pt-1 pb-24" aria-busy="true">
-      <div className="h-11 w-72 rounded-lg bg-line" />
-      <div className="flex gap-2">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-9 w-24 rounded-full bg-line" />
+    <div className={`${wrap} pt-11 pb-24`} aria-busy="true">
+      <div className="h-14 w-72 animate-pulse rounded bg-gold-soft" />
+      <ul className="mt-16 grid grid-cols-2 gap-x-7 gap-y-12 lg:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <li key={i} className="aspect-[3/4] animate-pulse bg-gold-soft" />
         ))}
-      </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-[18px]">
-        {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-[340px] rounded-xl bg-line" />
-        ))}
-      </div>
-    </Container>
+      </ul>
+    </div>
   );
 }

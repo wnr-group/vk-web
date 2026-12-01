@@ -7,14 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import type { BannerView } from "@/lib/services/content";
 
 const INTERVAL = 5500;
-
-/** Rising gold dust specks: left position, size, duration and delay follow the design. */
-const DUST = [7, 13, 21, 28, 34, 41, 47, 52, 58, 63, 69, 74, 80, 86, 91, 96].map((x, i) => ({
-  left: `${x}%`,
-  size: `${2 + ((i * 7) % 5)}px`,
-  duration: `${8 + ((i * 5) % 7)}s`,
-  delay: `${((i * 1.3) % 9).toFixed(1)}s`,
-}));
+const HERO_HEIGHT = 792;
 
 function subscribeMotion(onChange: () => void) {
   const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -22,8 +15,14 @@ function subscribeMotion(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
+/**
+ * Home hero from the v4 design: workshop video inside VK's carved temple frame. Pillars slide in
+ * and the beam drops in on load; on scroll the video sinks and zooms, the pillars part and the
+ * headline drifts down.
+ */
 export function HeroSlider({ slides }: { slides: BannerView[] }) {
   const [current, setCurrent] = useState(0);
+  const [changed, setChanged] = useState(false);
   const [paused, setPaused] = useState(false);
   const sectionRef = useRef<HTMLElement>(null);
   const reduceMotion = useSyncExternalStore(
@@ -35,11 +34,13 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
 
   useEffect(() => {
     if (count < 2 || paused || reduceMotion) return;
-    const timer = setInterval(() => setCurrent((c) => (c + 1) % count), INTERVAL);
+    const timer = setInterval(() => {
+      setChanged(true);
+      setCurrent((c) => (c + 1) % count);
+    }, INTERVAL);
     return () => clearInterval(timer);
   }, [count, paused, reduceMotion]);
 
-  // Scroll parallax: text drifts down and fades, video zooms, pillars and beam part.
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || reduceMotion) return;
@@ -47,12 +48,12 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
     const update = () => {
       frame = 0;
       const y = window.scrollY;
-      if (y > 1400) return;
-      el.style.setProperty("--hero-ty", `${(y * 0.32).toFixed(1)}px`);
-      el.style.setProperty("--hero-op", Math.max(0, 1 - y / 620).toFixed(3));
-      el.style.setProperty("--hero-vs", (1 + Math.min(y, 800) * 0.00028).toFixed(4));
-      el.style.setProperty("--hero-px", `${Math.min(y * 0.12, 90).toFixed(1)}px`);
-      el.style.setProperty("--hero-by", `${(-Math.min(y * 0.08, 60)).toFixed(1)}px`);
+      if (y > HERO_HEIGHT * 1.6) return;
+      const hp = Math.pow(Math.min(1, y / HERO_HEIGHT), 1.4);
+      el.style.setProperty("--hero-vy", `${(14 * hp).toFixed(2)}%`);
+      el.style.setProperty("--hero-vs", (1 + 0.18 * hp).toFixed(4));
+      el.style.setProperty("--hero-px", `${(22 * hp).toFixed(2)}%`);
+      el.style.setProperty("--hero-ty", `${(140 * hp).toFixed(1)}px`);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -66,9 +67,13 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
   }, [reduceMotion]);
 
   if (count === 0) return null;
-  const go = (i: number) => setCurrent(((i % count) + count) % count);
-  // One background video plays behind every slide's text, as in the design.
+  const go = (i: number) => {
+    setChanged(true);
+    setCurrent(((i % count) + count) % count);
+  };
   const videoSlide = reduceMotion ? undefined : slides.find((s) => s.videoUrl);
+  // The first headline waits for the frame to settle; later slides start straight away.
+  const start = changed ? 0.15 : 1.1;
 
   return (
     <section
@@ -79,22 +84,56 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="relative h-[58vw] overflow-hidden bg-[#2C1B10] sm:h-[640px] lg:h-[780px]"
+      className="relative isolate h-[58vw] min-h-[300px] overflow-hidden bg-espresso sm:h-[640px] lg:h-[792px]"
     >
-      {videoSlide?.videoUrl && (
-        <video
-          src={videoSlide.videoUrl}
-          poster={videoSlide.imageUrl ?? undefined}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden="true"
-          className="absolute inset-0 block size-full origin-center object-cover"
-          style={{ transform: "scale(var(--hero-vs, 1))" }}
-        />
-      )}
+      <div className="absolute inset-x-0 top-[11.4%] bottom-0 -z-20 overflow-hidden">
+        <div
+          className="absolute inset-0"
+          style={{ transform: "translateY(var(--hero-vy, 0%)) scale(var(--hero-vs, 1))" }}
+        >
+          {videoSlide?.videoUrl ? (
+            <video
+              src={videoSlide.videoUrl}
+              poster={videoSlide.imageUrl ?? undefined}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              className="block size-full animate-[fade-in_1.6s_ease_.15s_both] object-cover"
+            />
+          ) : (
+            slides.map(
+              (s, i) =>
+                s.imageUrl && (
+                  <Image
+                    key={s.id}
+                    src={s.imageUrl}
+                    alt=""
+                    fill
+                    preload={i === 0}
+                    sizes="100vw"
+                    className={clsx(
+                      "object-cover transition-opacity duration-[1100ms]",
+                      i === current ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                ),
+            )
+          )}
+        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_45%_50%_at_50%_55%,rgba(23,15,8,.5),transparent_75%)] max-sm:bg-[radial-gradient(ellipse_70%_60%_at_50%_55%,rgba(23,15,8,.55),transparent_80%)]"
+      />
+
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]">
+        <div className="hero-beam absolute inset-x-0 top-0 h-[11.4%]" />
+        <Pillar side="l" style={{ transform: "translateX(calc(var(--hero-px, 0%) * -1))" }} />
+        <Pillar side="r" style={{ transform: "translateX(var(--hero-px, 0%))" }} />
+      </div>
 
       {slides.map((s, i) => {
         const on = i === current;
@@ -107,52 +146,40 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
             aria-label={`${i + 1} of ${count}`}
             aria-hidden={!on}
             className={clsx(
-              "absolute inset-0 transition-opacity duration-[1100ms] ease-[ease]",
+              "absolute inset-0 z-[2] transition-opacity duration-700",
               on ? "hero-on opacity-100" : "pointer-events-none opacity-0",
             )}
           >
-            {!videoSlide && s.imageUrl && (
-              <Image
-                src={s.imageUrl}
-                alt=""
-                fill
-                preload={i === 0}
-                sizes="100vw"
-                className={clsx("object-cover", on && "animate-hero-zoom")}
-              />
-            )}
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(30,16,10,.15)_0%,rgba(30,16,10,.45)_55%,rgba(30,16,10,.85)_100%)]" />
             <div
-              className="hero-txt absolute inset-0 flex flex-col items-center justify-center gap-2 px-16 pt-6 text-center sm:gap-[18px] sm:px-[118px] sm:pt-[60px] lg:px-[300px] xl:px-[320px]"
-              style={{
-                transform: "translateY(var(--hero-ty, 0px))",
-                opacity: "var(--hero-op, 1)",
-              }}
+              className="flex h-full flex-col items-center justify-center px-[18%] pt-[8%] text-center sm:px-[120px] sm:pt-[70px] lg:px-[260px]"
+              style={{ transform: "translateY(var(--hero-ty, 0px))" }}
             >
-              <Title className="font-serif text-lg leading-[1.08] font-normal tracking-[.03em] text-[#FBF3E4] uppercase [text-shadow:0_2px_24px_rgba(0,0,0,.45)] sm:text-[40px] lg:text-[46px] xl:text-[60px]">
+              <Title className="m-0 font-serif text-[22px] leading-[1.15] tracking-[.02em] text-cream uppercase [text-shadow:0_2px_30px_rgba(0,0,0,.35)] sm:text-5xl sm:leading-[1.2] lg:text-[64px] lg:leading-[80px]">
                 {s.title.split(" ").map((word, k) => (
-                  <span
-                    key={k}
-                    className="hero-word"
-                    style={{ animationDelay: `${(0.15 + k * 0.09).toFixed(2)}s` }}
-                  >
-                    {word}
-                    {" "}
+                  <span key={k}>
+                    <span
+                      className="hero-word"
+                      style={{ animationDelay: `${(start + k * 0.13).toFixed(2)}s` }}
+                    >
+                      {word}
+                    </span>{" "}
                   </span>
                 ))}
               </Title>
-              {s.subtitle ? (
-                <p className="line-clamp-2 max-w-[640px] text-[9px] leading-[1.6] tracking-[.24em] text-on-dark-strong uppercase sm:line-clamp-none sm:text-sm sm:leading-[1.9] sm:tracking-[.32em]">
+              {s.subtitle && (
+                <p
+                  className="hero-in mt-1.5 line-clamp-2 text-[9px] tracking-[.28em] text-cream uppercase sm:mt-3 sm:text-base sm:tracking-[.34em] lg:text-[18.4px]"
+                  style={{ animationDelay: `${(start + 0.65).toFixed(2)}s` }}
+                >
                   {s.subtitle}
                 </p>
-              ) : (
-                <span />
               )}
               {s.ctaLabel && s.ctaHref && (
                 <Link
                   href={s.ctaHref}
                   tabIndex={on ? 0 : -1}
-                  className="mt-1 inline-flex min-h-10 items-center rounded-full border-[1.5px] border-[rgba(250,244,234,.65)] bg-[rgba(43,27,16,.45)] px-4 text-xs font-medium text-cream no-underline backdrop-blur-[4px] transition-colors duration-300 hover:bg-cream hover:text-espresso sm:mt-2.5 sm:min-h-[52px] sm:px-[30px] sm:text-[15px]"
+                  className="hero-in mt-3 inline-flex h-9 items-center justify-center rounded-full border border-cream/60 bg-[rgba(58,38,24,.62)] px-5 text-xs font-medium text-cream no-underline backdrop-blur-[6px] transition-[background-color,color,transform] duration-300 hover:-translate-y-px hover:bg-cream hover:text-espresso sm:mt-[27px] sm:h-12 sm:px-9 sm:text-sm"
+                  style={{ animationDelay: `${(start + 0.85).toFixed(2)}s` }}
                 >
                   {s.ctaLabel}
                 </Link>
@@ -162,81 +189,22 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
         );
       })}
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[2] overflow-hidden"
-      >
-        {DUST.map((d) => (
-          <span
-            key={d.left}
-            className="hero-dust"
-            style={{
-              left: d.left,
-              width: d.size,
-              height: d.size,
-              animationDuration: d.duration,
-              animationDelay: d.delay,
-            }}
-          />
-        ))}
-      </div>
-
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[3]">
-        <div
-          className="absolute inset-x-0 top-0 h-[11.4%]"
-          style={{ transform: "translateY(var(--hero-by, 0px))" }}
-        >
-          <div className="hero-beam size-full" />
-        </div>
-        <Pillar side="l" style={{ transform: "translateX(calc(var(--hero-px, 0px) * -1))" }} />
-        <Pillar side="r" style={{ transform: "translateX(var(--hero-px, 0px))" }} />
-      </div>
-
       {count > 1 && (
-        <>
-          <div className="absolute bottom-2.5 left-1/2 z-[4] flex -translate-x-1/2 gap-2 sm:bottom-[22px]">
-            {slides.map((s, i) => (
-              <button
-                key={s.id}
-                type="button"
-                aria-label={`Show slide ${i + 1}`}
-                aria-current={i === current}
-                onClick={() => go(i)}
-                className={clsx(
-                  "h-2 cursor-pointer rounded-full border-0 p-0 transition-[width,background-color] duration-400",
-                  i === current ? "w-7 bg-card" : "w-2 bg-card/50",
-                )}
-              />
-            ))}
-          </div>
-          <div className="absolute right-4 bottom-[18px] z-[4] flex gap-2.5 max-sm:hidden sm:right-[118px] lg:right-[320px]">
-            {[
-              { label: "Previous slide", d: "M15 6l-6 6 6 6", step: -1 },
-              { label: "Next slide", d: "M9 6l6 6-6 6", step: 1 },
-            ].map((b) => (
-              <button
-                key={b.label}
-                type="button"
-                aria-label={b.label}
-                onClick={() => go(current + b.step)}
-                className="inline-flex size-11 cursor-pointer items-center justify-center rounded-full border-0 bg-card text-espresso shadow-[0_4px_14px_rgba(43,24,16,.18)] transition-[transform,background-color] duration-200 hover:scale-[1.08] hover:bg-white"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="size-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.8}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d={b.d} />
-                </svg>
-              </button>
-            ))}
-          </div>
-        </>
+        <div className="absolute bottom-2.5 left-1/2 z-[3] flex -translate-x-1/2 gap-2 sm:bottom-6">
+          {slides.map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-label={`Show slide ${i + 1}`}
+              aria-current={i === current}
+              onClick={() => go(i)}
+              className={clsx(
+                "h-1.5 cursor-pointer rounded-full border-0 p-0 transition-[width,background-color] duration-400",
+                i === current ? "w-7 bg-cream" : "w-1.5 bg-cream/50",
+              )}
+            />
+          ))}
+        </div>
       )}
     </section>
   );
@@ -244,27 +212,19 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
 
 function Pillar({ side, style }: { side: "l" | "r"; style: CSSProperties }) {
   return (
-    <div
-      className={clsx(
-        "absolute inset-y-0 w-auto sm:w-[98px] lg:w-auto",
-        side === "l" ? "left-0" : "right-0",
-      )}
-      style={style}
-    >
-      <div className={clsx("hero-pw w-auto sm:w-full lg:w-auto", side)}>
-        <Image
-          src={side === "l" ? "/home/pillar-left.webp" : "/home/pillar-right.webp"}
-          alt=""
-          width={640}
-          height={side === "l" ? 1741 : 1737}
-          unoptimized
-          loading="eager"
-          className={clsx(
-            "block h-full w-auto object-cover sm:w-full lg:w-auto",
-            side === "l" ? "hero-pillar-l object-left" : "hero-pillar-r object-right",
-          )}
-        />
-      </div>
+    <div className={clsx("absolute inset-y-0", side === "l" ? "left-0" : "right-0")} style={style}>
+      <Image
+        src={side === "l" ? "/home/pillar-left.webp" : "/home/pillar-right.webp"}
+        alt=""
+        width={640}
+        height={side === "l" ? 1741 : 1737}
+        unoptimized
+        loading="eager"
+        className={clsx(
+          "block h-full w-auto max-w-none",
+          side === "l" ? "hero-pillar-l" : "hero-pillar-r",
+        )}
+      />
     </div>
   );
 }

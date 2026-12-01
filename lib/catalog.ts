@@ -68,6 +68,17 @@ export const TAG_TEXT: Record<ChipTone, string> = {
   purple: "text-chip-purple-fg",
 };
 
-export const SORTS = { featured: "Featured", newest: "Newest", name: "Name A–Z" } as const;
+export const SORTS = {
+  featured: "Featured",
+  low: "Price: low to high",
+  high: "Price: high to low",
+  az: "Name: A–Z",
+} as const;
 export type SortKey = keyof typeof SORTS;
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 24;
+
+/** Percentage off the list price, rounded; null when there is no saving to show. */
+export function discountPct(price: number | null, mrp: number | null) {
+  if (!price || !mrp || mrp <= price) return null;
+  return Math.round(((mrp - price) / mrp) * 100);
+}

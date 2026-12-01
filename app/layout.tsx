@@ -1,16 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import { Inter, Instrument_Serif } from "next/font/google";
 import { getSiteSettings } from "@/lib/services/settings";
 import { site } from "@/lib/site";
 import "./globals.css";
 import { siteUrlOrLocal } from "@/lib/site-url";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const fraunces = Fraunces({
+const instrument = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-fraunces",
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument",
   display: "swap",
-  axes: ["opsz"],
 });
 
 const siteUrl = siteUrlOrLocal();
@@ -31,11 +32,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: "#2b1810" };
+export const viewport: Viewport = { themeColor: "#2c1b10" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${inter.variable} ${fraunces.variable}`}>
+    <html lang="en-IN" className={`${inter.variable} ${instrument.variable}`}>
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
