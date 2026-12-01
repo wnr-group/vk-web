@@ -63,7 +63,27 @@ async function pool<T>(items: T[], size: number, run: (item: T) => Promise<void>
   );
 }
 
+/** One-time: the client's updated figures (45+ years, 60+ craftsmen). Later admin edits stay. */
+async function updateStats() {
+  const key = "content.stats-2026-12";
+  if (await prisma.setting.findUnique({ where: { key } })) return;
+  const row = await prisma.setting.findUnique({ where: { key: "stats" } });
+  if (row) {
+    const value = { ...(row.value as Record<string, unknown>), years: "45+", craftsmen: "60+" };
+    await prisma.setting.update({ where: { key: "stats" }, data: { value } });
+  }
+  const faqs = await prisma.faq.findMany({ where: { answer: { contains: "our 18 craftsmen" } } });
+  for (const f of faqs)
+    await prisma.faq.update({
+      where: { id: f.id },
+      data: { answer: f.answer.replaceAll("our 18 craftsmen", "our 60+ craftsmen") },
+    });
+  await prisma.setting.create({ data: { key, value: { at: new Date().toISOString() } } });
+  console.log("[catalogue] Updated stats to 45+ years and 60+ craftsmen.");
+}
+
 async function main() {
+  await updateStats();
   const marker = await prisma.setting.findUnique({ where: { key: MARKER } });
   const done = (marker?.value as { version?: number } | null)?.version ?? 0;
   if (done >= data.version && !force) {

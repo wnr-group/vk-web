@@ -83,7 +83,7 @@ export const defaultSettings: SiteSettings = {
     hours: "Mon–Sat · 9:00 am – 7:00 pm",
   },
   social: { instagram: "", facebook: "" },
-  stats: { years: "25+", craftsmen: "18", piecesDelivered: "3,500+", wholesalePartners: "40+" },
+  stats: { years: "45+", craftsmen: "60+", piecesDelivered: "3,500+", wholesalePartners: "40+" },
   homeRows: [],
   imageKeys: {},
 };
