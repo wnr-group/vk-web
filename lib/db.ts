@@ -9,6 +9,7 @@ function createPrisma() {
       connectionString: process.env.DATABASE_URL,
       idleTimeoutMillis: 300_000,
       max: 5,
+      keepAlive: true,
     }),
   });
 }

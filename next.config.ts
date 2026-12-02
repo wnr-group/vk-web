@@ -66,6 +66,7 @@ const nextConfig: NextConfig = {
   },
   allowedDevOrigins: ["app", "web"],
   cacheComponents: true,
+  experimental: { staleTimes: { dynamic: 900 } },
   partialPrefetching: true,
   output: "standalone",
   turbopack: {

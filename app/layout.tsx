@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { preconnect } from "react-dom";
 import { Inter, Instrument_Serif } from "next/font/google";
 import { logos, site } from "@/lib/site";
 import "./globals.css";
@@ -14,6 +15,10 @@ const instrument = Instrument_Serif({
 });
 
 const siteUrl = siteUrlOrLocal();
+
+const mediaOrigin = URL.canParse(process.env.NEXT_PUBLIC_MEDIA_BASE_URL ?? "")
+  ? new URL(process.env.NEXT_PUBLIC_MEDIA_BASE_URL!).origin
+  : null;
 
 // Favicons come from app/favicon.ico, app/icon.png and app/apple-icon.png.
 export const metadata: Metadata = {
@@ -33,6 +38,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#2c1b10" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  if (mediaOrigin) preconnect(mediaOrigin);
   return (
     <html lang="en-IN" className={`${inter.variable} ${instrument.variable}`}>
       <body className="flex min-h-dvh flex-col">{children}</body>

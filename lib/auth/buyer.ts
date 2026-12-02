@@ -1,17 +1,18 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { getBuyerById, touchBuyer } from "@/lib/services/buyers";
 import { readSession } from "./session";
 
 export type CurrentBuyer = NonNullable<Awaited<ReturnType<typeof getBuyerById>>>;
 
-async function sessionBuyer() {
+const sessionBuyer = cache(async () => {
   const session = await readSession("buyer");
   if (!session) return null;
   const buyer = await getBuyerById(session.sub);
   if (!buyer || buyer.sessionVersion !== session.v) return null;
   return buyer;
-}
+});
 
 export async function getCurrentBuyer(): Promise<CurrentBuyer | null> {
   const buyer = await sessionBuyer();
