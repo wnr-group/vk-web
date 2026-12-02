@@ -14,7 +14,12 @@ import {
   saveSetting,
   saveSiteImage,
 } from "@/lib/services/admin-content";
-import { homeRowSchema, SITE_IMAGE_SLOTS, statsSchema } from "@/lib/validation/settings";
+import {
+  homeRowSchema,
+  SITE_IMAGE_SLOTS,
+  SITE_VIDEO_SLOTS,
+  statsSchema,
+} from "@/lib/validation/settings";
 import { isMp4, MAX_VIDEO_BYTES, MEDIA_IMAGE_KEY, VIDEO_KEY } from "@/lib/files";
 import { BUCKETS, readObjectStart } from "@/lib/storage";
 
@@ -226,7 +231,9 @@ export async function saveSiteImageAction(slot: string, key: string | null): Pro
   return guarded(async () => {
     const admin = await requireAdmin();
     if (!Object.hasOwn(SITE_IMAGE_SLOTS, slot)) return failure("Unknown photo slot.");
-    if (key !== null && !MEDIA_IMAGE_KEY.test(key)) return failure("Upload the photo again.");
+    const video = SITE_VIDEO_SLOTS.includes(slot);
+    if (key !== null && !(video ? VIDEO_KEY : MEDIA_IMAGE_KEY).test(key))
+      return failure(video ? "Upload the video again." : "Upload the photo again.");
     await saveSiteImage(slot, key, admin.id);
     return success(undefined, "Photo saved.");
   });

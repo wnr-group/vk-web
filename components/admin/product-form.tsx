@@ -13,6 +13,7 @@ import { Icon } from "@/components/ui/icons";
 import { idle, type FormState } from "@/lib/forms";
 import { slugify } from "@/lib/slug";
 import { uploadImage } from "./upload-image";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 export type ProductFormValues = {
   id: string | null;
@@ -177,7 +178,12 @@ export function ProductForm({
   const cleanSpecs = specs.filter((s) => s.k.trim() && s.v.trim());
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-6 lg:flex-row lg:items-start">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      noValidate
+      className="flex flex-col gap-6 lg:flex-row lg:items-start"
+    >
       <input
         type="hidden"
         name="images"

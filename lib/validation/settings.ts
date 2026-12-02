@@ -44,7 +44,21 @@ export const SITE_IMAGE_SLOTS = {
   staffLogin: "Staff login · Logo",
   wholesaleLogin: "Wholesale login · Panel photo",
   newsletterPopup: "Home · Newsletter pop-up photo",
+  headerLogo: "Header · Logo",
+  footerLogo: "Footer · Logo",
+  heroPillarLeft: "Home hero · Left pillar",
+  heroPillarRight: "Home hero · Right pillar",
+  heroBeam: "Home hero · Top beam",
+  homeCraft: "Home · Craft photo",
+  homeFaq: "Home · FAQ photo",
+  homeInstagram1: "Home · Instagram tile 1",
+  homeInstagram2: "Home · Instagram tile 2",
+  homeInstagram3: "Home · Instagram tile 3",
+  homeReel1: "Home · Reel video 1",
+  homeReel2: "Home · Reel video 2",
 } as const;
+
+export const SITE_VIDEO_SLOTS: readonly string[] = ["homeReel1", "homeReel2"];
 
 export type SiteImageSlot = keyof typeof SITE_IMAGE_SLOTS;
 
@@ -83,7 +97,7 @@ export const defaultSettings: SiteSettings = {
     hours: "Mon–Sat · 9:00 am – 7:00 pm",
   },
   social: { instagram: "", facebook: "" },
-  stats: { years: "45+", craftsmen: "60+", piecesDelivered: "3,500+", wholesalePartners: "40+" },
+  stats: { years: "25+", craftsmen: "18", piecesDelivered: "3,500+", wholesalePartners: "40+" },
   homeRows: [],
   imageKeys: {},
 };

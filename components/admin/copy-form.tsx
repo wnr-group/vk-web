@@ -7,6 +7,7 @@ import { Field, Input, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { CopyGroup } from "@/lib/copy";
 import { idle, type FormState } from "@/lib/forms";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 export function CopyForm({ group, values }: { group: CopyGroup; values: Record<string, string> }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
@@ -14,7 +15,7 @@ export function CopyForm({ group, values }: { group: CopyGroup; values: Record<s
     idle,
   );
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} onSubmit={keepValuesOnSubmit(action)} className="flex flex-col gap-3">
       <div className="grid gap-3 md:grid-cols-2">
         {group.fields.map((f) => {
           const id = `cp-${f.key.replace(/\./g, "-")}`;

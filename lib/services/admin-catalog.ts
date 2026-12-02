@@ -151,8 +151,8 @@ async function uniqueSlug(base: string, exceptId?: string) {
 }
 
 export class SlugTakenError extends Error {
-  constructor() {
-    super("Another product already uses this web address");
+  constructor(what: "product" | "category" | "tag" = "product") {
+    super(`Another ${what} already uses this web address`);
   }
 }
 
@@ -246,9 +246,12 @@ export async function saveProduct(
       });
     }
     await tx.productTag.deleteMany({ where: { productId: product.id } });
-    if (input.tagIds.length)
+    const tags = input.tagIds.length
+      ? await tx.tag.findMany({ where: { id: { in: input.tagIds } }, select: { id: true } })
+      : [];
+    if (tags.length)
       await tx.productTag.createMany({
-        data: input.tagIds.map((tagId) => ({ productId: product.id, tagId })),
+        data: tags.map((tag) => ({ productId: product.id, tagId: tag.id })),
         skipDuplicates: true,
       });
     await recordAudit(
@@ -330,7 +333,7 @@ export async function saveCategory(
     where: { slug, NOT: id ? { id } : undefined },
     select: { id: true },
   });
-  if (clash) throw new SlugTakenError();
+  if (clash) throw new SlugTakenError("category");
   const data = {
     name: input.name,
     slug,
@@ -407,7 +410,7 @@ export async function saveTag(
     where: { slug, NOT: id ? { id } : undefined },
     select: { id: true },
   });
-  if (clash) throw new SlugTakenError();
+  if (clash) throw new SlugTakenError("tag");
   const data = { ...input, slug };
   const tag = id
     ? await prisma.tag.update({ where: { id }, data })
@@ -431,7 +434,9 @@ export async function saveTag(
 }
 
 export async function deleteTag(id: string, actorId: string) {
-  const tag = await prisma.tag.delete({ where: { id } });
+  const tag = await prisma.tag.findUnique({ where: { id } });
+  if (!tag) return;
+  if ((await prisma.tag.deleteMany({ where: { id } })).count === 0) return;
   await recordAudit({
     actorType: "STAFF",
     actorId,

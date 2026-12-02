@@ -20,6 +20,20 @@ export async function listActiveEmployees() {
   });
 }
 
+export async function listWorkFilterEmployees() {
+  const rows = await prisma.user.findMany({
+    where: {
+      OR: [{ role: "EMPLOYEE", status: "ACTIVE" }, { assignedWork: { some: OPEN_ORDER } }],
+    },
+    select: { id: true, name: true, status: true },
+    orderBy: { name: "asc" },
+  });
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.status === "ACTIVE" ? r.name : `${r.name} (inactive)`,
+  }));
+}
+
 async function activeEmployee(id: string) {
   const employee = await prisma.user.findFirst({
     where: { id, role: "EMPLOYEE", status: "ACTIVE" },
@@ -152,8 +166,19 @@ export async function removeWorkItem(id: string, actor: OrderActor) {
   if (item.status !== "NOT_STARTED")
     throw new OrderActionError("Only jobs that haven't started can be removed.");
   await prisma.$transaction(async (tx) => {
+    const allotted = await tx.workUpdate.findFirst({
+      where: { workItemId: id },
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    });
     const removed = await tx.workItem.deleteMany({
-      where: { id, status: "NOT_STARTED", startedAt: null, updates: { none: {} } },
+      where: {
+        id,
+        status: "NOT_STARTED",
+        startedAt: null,
+        updates: { none: allotted ? { id: { not: allotted.id } } : {} },
+        attachments: { none: {} },
+      },
     });
     if (removed.count === 0)
       throw new OrderActionError(

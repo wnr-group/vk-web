@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { TagForm } from "@/components/admin/taxonomy-forms";
 import { PageBody, PageHeader } from "@/components/admin/ui";
 import { Card } from "@/components/ui/card";
@@ -34,17 +35,18 @@ export default async function TagsPage() {
                   <h2 className="flex items-center gap-2 text-lg">
                     <Chip tone={t.tone}>{t.name}</Chip>
                     <span className="font-sans text-sm font-normal text-muted">
-                      /products?tag={t.slug} · {t.productCount} products
+                      /products?tag={t.slug} · {t.productCount}{" "}
+                      {t.productCount === 1 ? "product" : "products"}
                       {t.isActive ? "" : " · inactive"}
                     </span>
                   </h2>
                   <form action={deleteTagAction.bind(null, t.id)}>
-                    <button
-                      type="submit"
+                    <ConfirmSubmit
+                      message={`Delete the “${t.name}” tag? It will be removed from ${t.productCount} ${t.productCount === 1 ? "product" : "products"}. This can't be undone.`}
                       className="min-h-9 cursor-pointer rounded-lg px-3 text-sm font-semibold text-danger"
                     >
-                      Delete
-                    </button>
+                      Delete<span className="sr-only"> {t.name}</span>
+                    </ConfirmSubmit>
                   </form>
                 </div>
                 <details>

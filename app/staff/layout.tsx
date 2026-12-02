@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Kicker } from "@/components/ui/primitives";
 import { getSiteSettings } from "@/lib/services/settings";
-import { logos, site } from "@/lib/site";
+import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: { default: "Staff", template: `%s | ${site.brand} staff` },
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
   const { images } = await getSiteSettings();
-  const logo = images.staffLogin ?? logos.square;
+  const logo = images.staffLogin ?? images.logo;
   return (
     <main className="flex flex-1 flex-col bg-espresso sm:items-center sm:justify-center sm:px-4 sm:py-12">
       <div className="flex w-full flex-1 flex-col gap-2.5 sm:max-w-[440px] sm:flex-none sm:items-center sm:gap-6">

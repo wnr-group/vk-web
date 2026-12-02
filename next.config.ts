@@ -4,13 +4,22 @@ const storageOrigin = (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
 
 const storageBrowserOrigin = (process.env.STORAGE_BROWSER_ORIGIN ?? "").replace(/\/+$/, "");
 
+const mediaBaseUrl = (
+  process.env.NEXT_PUBLIC_MEDIA_BASE_URL ||
+  (storageOrigin ? `${storageOrigin}/storage/v1/object/public/product-images` : "")
+).replace(/\/+$/, "");
+
+const mediaOrigin = /^https?:\/\//.test(mediaBaseUrl) ? new URL(mediaBaseUrl).origin : "";
+
 function contentSecurityPolicy() {
   const storage = storageBrowserOrigin ? ` ${storageBrowserOrigin}` : "";
+  const media = mediaOrigin ? ` ${mediaOrigin}` : "";
   return [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob:${storage}`,
+    `img-src 'self' data: blob:${storage}${media}`,
+    `media-src 'self' blob:${storage}${media}`,
     "font-src 'self' data:",
     `connect-src 'self'${storage} https://lumberjack.razorpay.com https://challenges.cloudflare.com`,
     "frame-src https://api.razorpay.com https://checkout.razorpay.com https://challenges.cloudflare.com",
@@ -37,6 +46,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_MEDIA_BASE_URL: mediaBaseUrl },
+  images: { unoptimized: true },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -20,7 +20,7 @@ import {
 import { whatsappLink } from "@/lib/phone";
 import { getTrackingView } from "@/lib/services/tracking-links";
 import { getSiteSettings } from "@/lib/services/settings";
-import { logos, site } from "@/lib/site";
+import { site } from "@/lib/site";
 import { isTrackingTokenShape } from "@/lib/token";
 import { WORK_STATUS_LABELS, WORK_STATUS_TONE, workProgress } from "@/lib/work";
 import { Chip } from "@/components/ui/chip";
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 export default function TrackingPage({ params }: PageProps<"/t/[token]">) {
   return (
     <div className="flex min-h-dvh flex-col bg-cream">
-      <Suspense fallback={<Shell />}>
+      <Suspense fallback={<Shell logoUrl={null} />}>
         <Tracking params={params} />
       </Suspense>
     </div>
@@ -43,9 +43,11 @@ export default function TrackingPage({ params }: PageProps<"/t/[token]">) {
 }
 
 function Shell({
+  logoUrl,
   children,
   badge = true,
 }: {
+  logoUrl: string | null;
   children?: ReactNode;
   badge?: boolean;
 }) {
@@ -53,14 +55,18 @@ function Shell({
     <>
       <header className="bg-espresso">
         <div className="mx-auto flex w-full max-w-[560px] items-center justify-between px-4 py-3.5">
-          <Image
-            src={logos.mark}
-            alt={site.brand}
-            width={52}
-            height={52}
-            className="size-[52px] rounded-lg"
-            preload
-          />
+          {logoUrl ? (
+            <Image
+              src={logoUrl}
+              alt={site.brand}
+              width={52}
+              height={52}
+              className="size-[52px] rounded-lg"
+              priority
+            />
+          ) : (
+            <span className="size-[52px]" />
+          )}
           {badge && (
             <span className="flex items-center gap-1.5 text-xs font-semibold text-on-dark">
               <Icon name="lock" size="s" />
@@ -81,12 +87,12 @@ function Shell({
 
 async function Tracking({ params }: { params: PageProps<"/t/[token]">["params"] }) {
   const { token } = await params;
-  const [{ contact }, staff] = await Promise.all([getSiteSettings(), getCurrentStaff()]);
+  const [{ contact, images }, staff] = await Promise.all([getSiteSettings(), getCurrentStaff()]);
   const order = isTrackingTokenShape(token) ? await getTrackingView(token, !staff) : null;
 
   if (!order) {
     return (
-      <Shell badge={false}>
+      <Shell logoUrl={images.logo} badge={false}>
         <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col items-center gap-4 px-6 py-12 text-center">
           <span className="flex size-[72px] items-center justify-center rounded-full bg-[#EFE6D8] text-[#5C4A3A]">
             <Icon name="linkOff" className="size-[34px]" />
@@ -155,7 +161,7 @@ async function Tracking({ params }: { params: PageProps<"/t/[token]">["params"] 
   ).filter(([, v]) => v);
 
   return (
-    <Shell>
+    <Shell logoUrl={images.logo}>
       <main className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 pt-5 pb-32">
         <div className="flex flex-col gap-1">
           <span className="text-[13px] text-muted">Hello {order.contactName.split(" ")[0]},</span>

@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
+import { NativeSelect } from "./native-select";
 
 const control =
   "block w-full min-h-11 rounded-lg border bg-white px-3 py-2.5 text-[15px] text-espresso outline-none transition-colors focus-visible:border-gold";
@@ -46,7 +47,7 @@ export function Select({
   ...props
 }: ComponentProps<"select"> & { invalid?: boolean }) {
   return (
-    <select
+    <NativeSelect
       aria-invalid={invalid || undefined}
       className={clsx(
         control,

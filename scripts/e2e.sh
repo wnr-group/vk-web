@@ -17,4 +17,4 @@ docker compose restart app >/dev/null
 docker compose --profile prod up -d --build web
 until [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3001/)" = "200" ]; do sleep 2; done
 
-docker compose --profile test run --rm e2e sh -c "npm install --no-audit --no-fund --silent && npx playwright test $*"
+docker compose --profile test run --rm e2e sh -c "npm install --no-audit --no-fund --silent && (node storage-forward.mjs &) && npx playwright test $*"

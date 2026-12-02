@@ -519,7 +519,7 @@ export const faqs = {
   HOME: [
     [
       "Is every piece handcrafted?",
-      "Yes. Every carving is cut by hand with traditional chisels by one of our 60+ craftsmen — no CNC machines.",
+      "Yes. Every carving is cut by hand with traditional chisels by one of our 18 craftsmen — no CNC machines.",
     ],
     [
       "How long will a carved piece last?",
@@ -583,7 +583,7 @@ export const settings = {
     hours: "Mon–Sat · 9:00 am – 7:00 pm",
   },
   social: { instagram: "", facebook: "" },
-  stats: { years: "45+", craftsmen: "60+", piecesDelivered: "3,500+", wholesalePartners: "40+" },
+  stats: { years: "25+", craftsmen: "18", piecesDelivered: "3,500+", wholesalePartners: "40+" },
   freeOrder: {
     formMessage: "No payment now — VK confirms the price with you first.",
     defaultAdvancePct: 50,

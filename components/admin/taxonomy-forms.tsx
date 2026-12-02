@@ -7,6 +7,7 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field"
 import { Chip, type ChipTone } from "@/components/ui/chip";
 import { FormStatus } from "@/components/admin/form-status";
 import { idle, type FormState } from "@/lib/forms";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 export type CategoryRow = {
   id: string;
@@ -33,7 +34,12 @@ export function CategoryForm({
     .join("\n");
   const prefix = category?.id ?? "new";
   return (
-    <form action={action} noValidate className="flex flex-col gap-3">
+    <form
+      action={action}
+      onSubmit={category ? keepValuesOnSubmit(action) : undefined}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id={`${prefix}-name`} label="Name" required error={errors.name}>
           <Input
@@ -103,7 +109,12 @@ export function TagForm({ tag }: { tag: TagRow | null }) {
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   const prefix = tag?.id ?? "new-tag";
   return (
-    <form action={action} noValidate className="flex flex-col gap-3">
+    <form
+      action={action}
+      onSubmit={tag ? keepValuesOnSubmit(action) : undefined}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <div className="grid gap-3 sm:grid-cols-3">
         <Field id={`${prefix}-name`} label="Name" required error={errors.name}>
           <Input

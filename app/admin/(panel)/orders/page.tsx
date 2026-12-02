@@ -29,7 +29,7 @@ import {
 } from "@/lib/orders";
 import { maskPhone } from "@/lib/phone";
 import { listOrders } from "@/lib/services/orders";
-import { listActiveEmployees } from "@/lib/services/work";
+import { listWorkFilterEmployees } from "@/lib/services/work";
 import { workProgress } from "@/lib/work";
 import type { WorkStatus } from "@prisma/client";
 
@@ -62,7 +62,7 @@ function WorkBar({ items }: { items: { status: WorkStatus }[] }) {
 export default async function OrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   await requireAdminPage();
   const filters = parseOrderFilters(await searchParams);
-  const [result, employees] = await Promise.all([listOrders(filters), listActiveEmployees()]);
+  const [result, employees] = await Promise.all([listOrders(filters), listWorkFilterEmployees()]);
   const href = (overrides: Partial<ParsedOrderFilters>) => {
     const query = orderFilterQuery({ ...filters, page: undefined, ...overrides });
     return query ? `/admin/orders?${query}` : "/admin/orders";

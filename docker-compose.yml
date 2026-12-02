@@ -2,6 +2,7 @@ x-supabase-env: &supabase-env
   DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
   DIRECT_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
   SUPABASE_URL: http://host.docker.internal:54321
+  NEXT_PUBLIC_MEDIA_BASE_URL: http://127.0.0.1:54321/storage/v1/object/public/product-images
 
 x-payments-env: &payments-env
   PAYMENTS_SIMULATOR: "true"
@@ -39,6 +40,7 @@ services:
       args:
         DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
         SUPABASE_URL: http://host.docker.internal:54321
+        NEXT_PUBLIC_MEDIA_BASE_URL: http://127.0.0.1:54321/storage/v1/object/public/product-images
       extra_hosts:
         - "host.docker.internal:host-gateway"
     ports:
@@ -67,7 +69,9 @@ services:
     volumes:
       - ./tests/e2e:/e2e
       - e2e-node-modules:/e2e/node_modules
-    command: sh -c "npm install --no-audit --no-fund --silent && npx playwright test"
+    command: sh -c "npm install --no-audit --no-fund --silent && (node storage-forward.mjs &) && npx playwright test"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - mail
 

@@ -1,6 +1,8 @@
 "use client";
 
-import type { MediaFolder } from "@/lib/files";
+import { put } from "@/components/site/order-file-upload";
+import { MAX_VIDEO_BYTES, type MediaFolder } from "@/lib/files";
+import { mediaUrl } from "@/lib/media";
 
 const MAX_SIDE: Record<MediaFolder, number> = {
   products: 1600,
@@ -45,4 +47,25 @@ export async function uploadImage(file: File, folder: MediaFolder): Promise<Uplo
   const data = (await res.json().catch(() => ({}))) as Partial<UploadedImage> & { error?: string };
   if (!res.ok || !data.key || !data.url) throw new Error(data.error ?? "Upload failed");
   return { key: data.key, url: data.url };
+}
+
+export async function uploadVideo(
+  file: File,
+  onProgress: (pct: number) => void = () => {},
+): Promise<UploadedImage> {
+  if (file.type !== "video/mp4") throw new Error("Upload an MP4 video.");
+  if (file.size > MAX_VIDEO_BYTES) throw new Error("That video is larger than 30 MB.");
+  const res = await fetch("/api/admin/uploads/video", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ type: file.type, size: file.size }),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    key?: string;
+    uploadUrl?: string;
+    error?: string;
+  };
+  if (!res.ok || !data.key || !data.uploadUrl) throw new Error(data.error ?? "Upload failed");
+  await put(data.uploadUrl, file, file.type, onProgress);
+  return { key: data.key, url: mediaUrl(data.key)! };
 }

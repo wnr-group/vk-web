@@ -44,8 +44,27 @@ export type SendEmailInput = {
   related?: { type: string; id: string };
 };
 
+export const NO_ADMIN_RECIPIENT = "VK admin (no address set)";
+
 export async function sendEmail({ to, email, template, related }: SendEmailInput) {
   if (Array.isArray(to)) {
+    if (to.length === 0) {
+      await prisma.notificationLog.create({
+        data: {
+          channel: "EMAIL",
+          to: NO_ADMIN_RECIPIENT,
+          template,
+          subject: email.subject,
+          relatedType: related?.type,
+          relatedId: related?.id,
+          status: "SKIPPED",
+          error: "No admin email set. Add one in Settings → Notifications.",
+          bodyHtml: email.html,
+          bodyText: email.text,
+        },
+      });
+      return;
+    }
     await Promise.all(to.map((address) => sendEmail({ to: address, email, template, related })));
     return;
   }
@@ -103,7 +122,7 @@ export async function resendNotification(id: string) {
       message: "This email can't be re-sent — its content wasn't kept.",
     };
   await sendEmail({
-    to: log.to,
+    to: log.to === NO_ADMIN_RECIPIENT ? await adminNotifyEmails() : log.to,
     email: { subject: log.subject, html: log.bodyHtml, text: log.bodyText ?? "" },
     template: log.template,
     related:

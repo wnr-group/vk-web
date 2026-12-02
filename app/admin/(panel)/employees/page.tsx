@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { EditEmployeePanel, AddEmployeePanel } from "@/components/admin/employee-forms";
 import { PageBody, PageHeader } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
@@ -75,6 +76,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/admin/
                   .slice(0, 2)
                   .toUpperCase();
                 const active = s.status === "ACTIVE";
+                const open = counts.open.get(s.id) ?? 0;
                 return (
                   <tr key={s.id} className={editing?.id === s.id ? "bg-highlight" : undefined}>
                     <Td>
@@ -108,8 +110,11 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/admin/
                         href={`/admin/works?employee=${s.id}`}
                         className="font-semibold text-espresso"
                       >
-                        {counts.open.get(s.id) ?? 0}
+                        {open}
                       </Link>
+                      {!active && open > 0 && (
+                        <span className="block text-xs text-danger">reassign</span>
+                      )}
                     </Td>
                     <Td>{counts.done.get(s.id) ?? 0}</Td>
                     <Td>
@@ -130,15 +135,28 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/admin/
                       </Link>
                       {s.id !== admin.id && (
                         <form action={toggleStatus.bind(null, s.id, !active)} className="inline">
-                          <button
-                            type="submit"
-                            className={buttonClass(
-                              { variant: "text", size: "sm" },
-                              active ? "text-danger!" : undefined,
-                            )}
-                          >
-                            {active ? "Deactivate" : "Activate"}
-                          </button>
+                          {active ? (
+                            <ConfirmSubmit
+                              message={
+                                open > 0
+                                  ? `Deactivate ${s.name}? They are logged out now. Their ${open} open ${open === 1 ? "job stays" : "jobs stay"} with them until you reassign ${open === 1 ? "it" : "them"}.`
+                                  : `Deactivate ${s.name}? They are logged out now and can't log in.`
+                              }
+                              className={buttonClass(
+                                { variant: "text", size: "sm" },
+                                "text-danger!",
+                              )}
+                            >
+                              Deactivate
+                            </ConfirmSubmit>
+                          ) : (
+                            <button
+                              type="submit"
+                              className={buttonClass({ variant: "text", size: "sm" })}
+                            >
+                              Activate
+                            </button>
+                          )}
                         </form>
                       )}
                     </Td>

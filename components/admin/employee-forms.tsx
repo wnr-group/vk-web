@@ -16,6 +16,7 @@ import { Icon } from "@/components/ui/icons";
 import { idle, type FormState } from "@/lib/forms";
 import { formatIndianMobile, whatsappLink } from "@/lib/phone";
 import { TEAM_LABELS } from "@/lib/validation/staff";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
@@ -239,7 +240,12 @@ export function EditEmployeePanel({ staff, loginUrl }: { staff: EditableStaff; l
           ✕
         </Link>
       </div>
-      <form action={action} noValidate className="flex flex-col gap-3.5">
+      <form
+        action={action}
+        onSubmit={keepValuesOnSubmit(action)}
+        noValidate
+        className="flex flex-col gap-3.5"
+      >
         <Field id="ee-n" label="Full name" required error={errors.name}>
           <Input
             id="ee-n"

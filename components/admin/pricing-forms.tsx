@@ -8,10 +8,12 @@ import {
   saveSemiAction,
 } from "@/app/admin/(panel)/pricing/actions";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Table, Td, Th } from "@/components/ui/table";
 import { formatRupees } from "@/lib/format";
 import { FormStatus } from "@/components/admin/form-status";
 import { idle, type FormState } from "@/lib/forms";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 const cell = "min-h-10 w-full rounded-lg border border-input-line bg-white px-2.5 text-sm";
 
@@ -26,7 +28,7 @@ export type FurnishedPriceRow = {
 export function FurnishedPricingForm({ rows }: { rows: FurnishedPriceRow[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveFurnishedAction, idle);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepValuesOnSubmit(action)} className="flex flex-col gap-4">
       <Table>
         <thead>
           <tr>
@@ -45,7 +47,7 @@ export function FurnishedPricingForm({ rows }: { rows: FurnishedPriceRow[] }) {
                 {r.name}
               </Td>
               <Td>
-                <select
+                <NativeSelect
                   name={`mode:${r.id}`}
                   defaultValue={r.mode}
                   aria-label={`${r.name} price type`}
@@ -53,7 +55,7 @@ export function FurnishedPricingForm({ rows }: { rows: FurnishedPriceRow[] }) {
                 >
                   <option value="FIXED">Fixed price</option>
                   <option value="QUOTE">Get Quote</option>
-                </select>
+                </NativeSelect>
               </Td>
               <Td>
                 <input
@@ -100,7 +102,7 @@ export type SemiPriceRow = {
 export function SemiPricingForm({ rows }: { rows: SemiPriceRow[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveSemiAction, idle);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onSubmit={keepValuesOnSubmit(action)} className="flex flex-col gap-4">
       <Table>
         <thead>
           <tr>
@@ -182,7 +184,11 @@ const OPTION_LISTS = [
 export function FreeOrderSettingsForm({ values }: { values: FreeOrderValues }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveFreeOrderAction, idle);
   return (
-    <form action={action} className="flex max-w-[640px] flex-col gap-4">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      className="flex max-w-[640px] flex-col gap-4"
+    >
       <Field id="fo-msg" label="Message on the form">
         <Textarea id="fo-msg" name="formMessage" defaultValue={values.formMessage} />
       </Field>

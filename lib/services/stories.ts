@@ -111,7 +111,9 @@ export async function saveStory(id: string | null, input: StoryInput, actorId: s
 }
 
 export async function deleteStory(id: string, actorId: string) {
-  const story = await prisma.story.delete({ where: { id } });
+  const story = await prisma.story.findUnique({ where: { id } });
+  if (!story) return;
+  if ((await prisma.story.deleteMany({ where: { id } })).count === 0) return;
   await recordAudit({
     actorType: "STAFF",
     actorId,

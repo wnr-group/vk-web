@@ -94,7 +94,9 @@ export async function saveBanner(id: string | null, input: BannerInput, actorId:
 }
 
 export async function deleteBanner(id: string, actorId: string) {
-  const banner = await prisma.banner.delete({ where: { id } });
+  const banner = await prisma.banner.findUnique({ where: { id } });
+  if (!banner) return;
+  if ((await prisma.banner.deleteMany({ where: { id } })).count === 0) return;
   await recordAudit({
     actorType: "STAFF",
     actorId,
@@ -188,7 +190,9 @@ export async function saveFaq(
 }
 
 export async function deleteFaq(id: string, actorId: string) {
-  const faq = await prisma.faq.delete({ where: { id } });
+  const faq = await prisma.faq.findUnique({ where: { id } });
+  if (!faq) return;
+  if ((await prisma.faq.deleteMany({ where: { id } })).count === 0) return;
   await recordAudit({
     actorType: "STAFF",
     actorId,

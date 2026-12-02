@@ -6,6 +6,13 @@ import { PrismaClient, type Prisma } from "@prisma/client";
 import { hashPassword } from "@/lib/auth/password";
 import { MAX_ORDER_FILE_BYTES, ORDER_FILE_TYPES } from "@/lib/files";
 import { nextNumber } from "@/lib/services/counter";
+import {
+  catalogueImageKey,
+  catalogueSourceFile,
+  DESIGN_SITE_MEDIA,
+  HOME_DEITIES,
+  siteMediaKey,
+} from "@/lib/design-media";
 import { BUCKETS, ensureBucket, uploadFile } from "@/lib/storage";
 import {
   categories,
@@ -179,9 +186,13 @@ async function seedContent() {
   }
 
   const imageKeys: Record<string, string> = {};
-  for (const [slot, file] of Object.entries(siteImages)) {
-    imageKeys[slot] = await upload(`site/${slot}.${file.split(".").pop()}`, file);
+  for (const [slot, file] of Object.entries({ ...siteImages, ...DESIGN_SITE_MEDIA })) {
+    const key = siteMediaKey(slot, file);
+    await upload(key, file);
+    imageKeys[slot] = key;
   }
+  for (const deity of HOME_DEITIES)
+    await upload(catalogueImageKey(deity.piece, 1), catalogueSourceFile(deity.piece, 1));
   await prisma.setting.upsert({
     where: { key: "site.images" },
     update: { value: imageKeys },
