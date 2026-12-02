@@ -24,7 +24,9 @@ export const metadata: Metadata = {
     siteName: site.brand,
     locale: "en_IN",
     type: "website",
-    images: [{ url: logos.square, width: 480, height: 502, alt: site.brand }],
+    images: [
+      { url: logos.og.src, width: logos.og.width, height: logos.og.height, alt: site.brand },
+    ],
   },
 };
 

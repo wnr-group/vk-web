@@ -42,23 +42,17 @@ export default function TrackingPage({ params }: PageProps<"/t/[token]">) {
   );
 }
 
-function Shell({
-  children,
-  badge = true,
-}: {
-  children?: ReactNode;
-  badge?: boolean;
-}) {
+function Shell({ children, badge = true }: { children?: ReactNode; badge?: boolean }) {
   return (
     <>
       <header className="bg-espresso">
         <div className="mx-auto flex w-full max-w-[560px] items-center justify-between px-4 py-3.5">
           <Image
-            src={logos.mark}
+            src={logos.dark.src}
             alt={site.brand}
-            width={52}
-            height={52}
-            className="size-[52px] rounded-lg"
+            width={logos.dark.width}
+            height={logos.dark.height}
+            className="block h-[52px] w-auto"
             preload
           />
           {badge && (

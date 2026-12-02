@@ -9,8 +9,11 @@ export function ParallaxImage({
   alt,
   sizes,
   className,
+  position,
 }: {
   src: string;
+  /** CSS object-position, to keep the subject in frame. */
+  position?: string;
   alt: string;
   sizes: string;
   className?: string;
@@ -22,7 +25,14 @@ export function ParallaxImage({
         className="absolute inset-0"
         style={{ transform: `translateY(${(-6 + 12 * progress).toFixed(2)}%) scale(1.14)` }}
       >
-        <Image src={src} alt={alt} fill sizes={sizes} className="object-cover" />
+        <Image
+          src={src}
+          alt={alt}
+          fill
+          sizes={sizes}
+          className="object-cover"
+          style={position ? { objectPosition: position } : undefined}
+        />
       </div>
     </div>
   );

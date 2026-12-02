@@ -13,17 +13,19 @@ export function SiteHeader({ contact }: { contact: Contact }) {
     <HeaderShell>
       <BrandLogo />
       <DesktopNav />
-      <div className="flex shrink-0 items-center justify-end gap-1.5 nav:min-w-[260px]">
+      <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-[22px]">
         <Link
           href="/wholesale/login"
-          className="nav-underline mr-2.5 py-1.5 text-sm text-muted no-underline transition-colors duration-300 hover:text-bark max-sm:hidden"
+          className="nav-underline py-1.5 text-sm text-muted no-underline transition-colors duration-300 hover:text-bark max-sm:hidden"
         >
           Wholesale
         </Link>
-        <CartLink className="relative inline-flex size-10 items-center justify-center rounded-full text-bark no-underline transition-colors duration-300 hover:bg-gold-soft" />
-        <ButtonLink href="/track" className="ml-2 h-11 shrink-0 max-sm:hidden">
-          Track order
-        </ButtonLink>
+        <span className="flex items-center gap-1">
+          <CartLink className="relative inline-flex size-10 items-center justify-center rounded-full text-bark no-underline transition-colors duration-300 hover:bg-gold-soft" />
+          <ButtonLink href="/track" className="ml-1.5 h-11 shrink-0 max-sm:hidden">
+            Track order
+          </ButtonLink>
+        </span>
         <MobileMenu contact={contact} />
       </div>
     </HeaderShell>

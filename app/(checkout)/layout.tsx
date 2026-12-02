@@ -11,12 +11,12 @@ export default async function CheckoutLayout({ children }: LayoutProps<"/">) {
         <Container className="flex flex-wrap items-center justify-between gap-3 py-4">
           <Link href="/" aria-label={`${site.brand} — home`} className="flex">
             <Image
-              src={logos.header}
+              src={logos.light.src}
               alt={site.brand}
-              width={580}
-              height={156}
+              width={logos.light.width}
+              height={logos.light.height}
               preload
-              className="block h-11 w-auto sm:h-[52px]"
+              className="block h-14 w-auto sm:h-[68px]"
             />
           </Link>
           <ol

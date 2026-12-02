@@ -3,12 +3,12 @@ export type NavItem = NavLink | { label: string; children: NavLink[] };
 
 /** Latest brand artwork (static files in public/brand). */
 export const logos = {
-  /** Horizontal kalash + wordmark, transparent; for light backgrounds. */
-  header: "/brand/logo-header.webp",
-  /** Square full logo on cream. */
-  square: "/brand/logo-footer.webp",
-  /** Kalash mark on a cream tile; for small slots on dark backgrounds. */
-  mark: "/brand/icon-192.png",
+  /** Arch, kalash and wordmark in bronze; for light backgrounds. 522×327, transparent. */
+  light: { src: "/brand/logo-header.webp", width: 522, height: 327 },
+  /** The same logo in gold; for dark backgrounds. 436×349, transparent. */
+  dark: { src: "/brand/logo-footer.webp", width: 436, height: 349 },
+  /** Link-preview image: the logo centred on cream. */
+  og: { src: "/brand/og.jpg", width: 1200, height: 630 },
 } as const;
 
 export const site = {

@@ -28,8 +28,8 @@ export function HeaderShell({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-gold/20 bg-cream/92 backdrop-blur-[14px]">
-      <div className="mx-auto flex min-h-[72px] max-w-[1272px] items-center justify-between gap-6 px-4 py-2.5 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-gold/25 bg-cream/94 backdrop-blur-[14px]">
+      <div className="mx-auto flex min-h-[72px] max-w-[1272px] items-center justify-between gap-6 px-4 py-2.5 sm:min-h-[88px] sm:px-6 nav:min-h-[108px] nav:gap-8">
         {children}
       </div>
       <span

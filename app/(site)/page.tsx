@@ -194,7 +194,8 @@ export default async function HomePage() {
               />
               <ParallaxImage
                 src="/home/craft-carver.webp"
-                alt="A carver shaping a wooden figure by hand"
+                alt="A craftsman in a Mysore workshop hand-carving a wooden deity"
+                position="50% 30%"
                 sizes="(min-width: 1024px) 448px, 90vw"
                 className="relative aspect-[448/620] overflow-hidden rounded-t-full bg-espresso"
               />

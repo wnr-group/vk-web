@@ -115,6 +115,8 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
         className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_45%_50%_at_50%_55%,rgba(23,15,8,.5),transparent_75%)] max-sm:bg-[radial-gradient(ellipse_70%_60%_at_50%_55%,rgba(23,15,8,.55),transparent_80%)]"
       />
 
+      <div aria-hidden="true" className="hero-depth pointer-events-none absolute inset-0" />
+
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]">
         <div className="hero-beam absolute inset-x-0 top-0 h-[7.3%]" />
         <Pillar
@@ -126,8 +128,8 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
           <Image
             src="/home/crest.webp"
             alt=""
-            width={1000}
-            height={446}
+            width={900}
+            height={424}
             unoptimized
             preload
             className="block h-auto w-full"
@@ -154,7 +156,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
               className="flex h-full flex-col items-center justify-center px-[18%] pt-[12%] text-center sm:px-[120px] sm:pt-[110px] lg:px-[260px]"
               style={{ transform: "translateY(var(--hero-ty, 0px))" }}
             >
-              <Title className="m-0 font-serif text-[22px] leading-[1.15] tracking-[.02em] text-cream uppercase [text-shadow:0_2px_30px_rgba(0,0,0,.35)] sm:text-5xl sm:leading-[1.2] lg:text-[64px] lg:leading-[80px]">
+              <Title className="m-0 font-serif text-[22px] leading-[1.15] tracking-[.02em] text-cream uppercase [text-shadow:0_2px_6px_rgba(20,10,4,.55),0_0_40px_rgba(20,10,4,.55)] sm:text-5xl sm:leading-[1.2] lg:text-[64px] lg:leading-[80px]">
                 {s.title.split(" ").map((word, k) => (
                   <span key={k}>
                     <span
@@ -166,9 +168,18 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
                   </span>
                 ))}
               </Title>
+              <div
+                aria-hidden="true"
+                className="hero-orn hero-in mt-2 sm:mt-3.5"
+                style={{ animationDelay: `${(start + 0.55).toFixed(2)}s` }}
+              >
+                <i />
+                <b />
+                <i />
+              </div>
               {s.subtitle && (
                 <p
-                  className="hero-in mt-1.5 line-clamp-2 text-[9px] tracking-[.28em] text-cream uppercase sm:mt-3 sm:text-base sm:tracking-[.34em] lg:text-[18.4px]"
+                  className="hero-in mt-2 line-clamp-2 text-[9px] tracking-[.28em] text-cream uppercase [text-shadow:0_1px_10px_rgba(20,10,4,.6)] sm:mt-3.5 sm:text-base sm:tracking-[.34em] lg:text-[18.4px]"
                   style={{ animationDelay: `${(start + 0.65).toFixed(2)}s` }}
                 >
                   {s.subtitle}

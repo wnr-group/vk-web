@@ -22,7 +22,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <AdminSidebar
         user={{ name: staff.name, roleLabel: ROLE_LABELS[staff.role] }}
-        logoUrl={logos.mark}
+        logoUrl={logos.dark.src}
         badges={{
           "/admin/quotes": newEnquiries + newQuotes,
           "/admin/buyers": pendingBuyers,

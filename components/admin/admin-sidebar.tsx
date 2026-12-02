@@ -46,9 +46,9 @@ export function AdminSidebar({
             <Image
               src={logoUrl}
               alt=""
-              width={56}
-              height={56}
-              className="size-11 shrink-0 rounded-[10px] lg:size-14"
+              width={436}
+              height={349}
+              className="block h-11 w-auto shrink-0 lg:h-14"
             />
           )}
           <span className="flex flex-col leading-tight">

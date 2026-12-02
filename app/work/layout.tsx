@@ -25,11 +25,11 @@ export default async function WorkLayout({ children }: LayoutProps<"/work">) {
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-6 py-2.5">
           <div className="flex items-center gap-3.5">
             <Image
-              src={logos.mark}
+              src={logos.dark.src}
               alt={site.brand}
-              width={52}
-              height={52}
-              className="size-[52px] rounded-lg"
+              width={logos.dark.width}
+              height={logos.dark.height}
+              className="block h-[52px] w-auto"
             />
             <div className="flex flex-col">
               <span className="text-base font-bold">Employee portal</span>

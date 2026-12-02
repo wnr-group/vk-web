@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { footerNav, site } from "@/lib/site";
+import { footerNav, logos, site } from "@/lib/site";
 import type { Contact, Social } from "@/lib/validation/settings";
 import { WhatsAppFab } from "./whatsapp-fab";
 
@@ -15,11 +15,11 @@ export function SiteFooter({ contact }: { contact: Contact; social?: Social }) {
           <div className="flex flex-col gap-[18px]">
             <Link href="/" aria-label={`${site.brand} — home`} className="w-fit">
               <Image
-                src="/brand/logo-footer.webp"
+                src={logos.dark.src}
                 alt={site.brand}
-                width={480}
-                height={502}
-                className="block h-auto w-24 rounded-[11px] shadow-[0_6px_18px_rgba(0,0,0,.25)]"
+                width={logos.dark.width}
+                height={logos.dark.height}
+                className="block h-auto w-[150px]"
               />
             </Link>
             <p className="max-w-[280px] leading-[1.7] text-cream/60">
@@ -57,6 +57,7 @@ export function SiteFooter({ contact }: { contact: Contact; social?: Social }) {
           <span>
             © {site.copyrightYear} {site.brand}
           </span>
+          <span>Workshop photo: “Birth of the Gods” by ideowl, CC BY 2.0</span>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-1.5">
             <Link href="/privacy" className="text-cream/50 no-underline hover:text-cream">
               Privacy

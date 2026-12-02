@@ -421,21 +421,20 @@
     transform: translate(-50%, 0);
   }
 }
-@keyframes crest-glint {
-  0%,
-  60% {
-    background-position: 120% 0;
-  }
-  100% {
-    background-position: -120% 0;
-  }
-}
 /* Carved beam across the top of the hero, with a gold rule along its lower edge. */
 .hero-beam {
   background:
     url(/home/beam.webp) repeat-x 0 4px / auto calc(100% - 14px),
     linear-gradient(180deg, #341c14, #24130d);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5);
+}
+.hero-beam::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #b98d52, #e6c98f 50%, #b98d52);
 }
 .hero-beam::after {
   content: "";
@@ -452,33 +451,51 @@
     transparent
   );
 }
-/* Framed Gajalakshmi panel that hangs from the beam. */
+/* Carved Gajalakshmi panel that hangs from the beam. */
 .hero-crest {
   position: absolute;
   left: 50%;
-  top: 0;
+  top: 3px;
   transform: translateX(-50%);
-  width: clamp(120px, 20.1vw, 290px);
-  padding: 6px 9px 9px;
-  background: linear-gradient(180deg, #3a2118, #2a1610);
-  outline: 1px solid rgba(199, 167, 122, 0.7);
-  outline-offset: -4px;
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
+  width: clamp(130px, 23.6vw, 340px);
+  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 1px rgba(60, 35, 20, 0.8));
   animation: crest-drop 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
 }
-.hero-crest::after {
-  content: "";
-  position: absolute;
-  inset: 6px 9px 9px;
-  pointer-events: none;
-  background: linear-gradient(
-    105deg,
-    transparent 35%,
-    rgba(255, 226, 170, 0.28) 50%,
-    transparent 65%
-  );
-  background-size: 260% 100%;
-  animation: crest-glint 6s ease-in-out 2s infinite;
+/* Shading that sinks the video behind the beam and pillars and warms its centre. */
+.hero-depth {
+  background:
+    linear-gradient(180deg, rgba(20, 10, 4, 0.6) 7.3%, rgba(20, 10, 4, 0) 19%),
+    linear-gradient(
+      90deg,
+      rgba(20, 10, 4, 0.5),
+      rgba(20, 10, 4, 0) 26%,
+      rgba(20, 10, 4, 0) 74%,
+      rgba(20, 10, 4, 0.5)
+    ),
+    radial-gradient(ellipse 34% 42% at 50% 34%, rgba(255, 190, 110, 0.18), transparent 70%);
+}
+/* Gold rule, diamond, gold rule between the headline and subtitle. */
+.hero-orn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.hero-orn i {
+  display: block;
+  width: clamp(48px, 7.6vw, 110px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e0c592);
+}
+.hero-orn i:last-child {
+  transform: scaleX(-1);
+}
+.hero-orn b {
+  width: 8px;
+  height: 8px;
+  background: #e0c592;
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px rgba(224, 197, 146, 0.8);
 }
 .hero-pillar-l {
   animation: pillar-l 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
