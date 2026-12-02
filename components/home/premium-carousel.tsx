@@ -83,7 +83,10 @@ export function PremiumCarousel({ items }: { items: ProductCardView[] }) {
         </span>
       </div>
 
-      <div className="min-w-0 overflow-hidden lg:overflow-visible">
+      {/* Phones clip the strip to the column. Wider screens let it run off the right edge (the
+          section clips it) but cut it at the column's left edge, so slid-past cards never cover
+          the heading and arrows; the vertical bleed keeps the card shadows. */}
+      <div className="relative min-w-0 overflow-hidden lg:overflow-visible lg:[clip-path:inset(-80px_-100vw_-80px_0)]">
         <ul
           ref={listRef}
           className="flex gap-6 pb-[34px] transition-transform duration-[900ms] ease-[cubic-bezier(.22,1,.36,1)]"

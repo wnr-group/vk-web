@@ -29,7 +29,6 @@ export const homeRowSchema = z.object({
 });
 
 export const SITE_IMAGE_SLOTS = {
-  logo: "Logo",
   masteryBand: "Home · Years of Mastery band",
   customOrderCta: "Home · Have a design in mind",
   aboutHero: "About · Hero",
@@ -41,7 +40,6 @@ export const SITE_IMAGE_SLOTS = {
   customFurnished: "Custom-Made · Furnished card",
   customSemi: "Custom-Made · Semi-Furnished card",
   customFree: "Custom-Made · Free Order card",
-  staffLogin: "Staff login · Logo",
   wholesaleLogin: "Wholesale login · Panel photo",
   newsletterPopup: "Home · Newsletter pop-up photo",
   headerLogo: "Header · Logo",

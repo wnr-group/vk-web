@@ -555,7 +555,6 @@ export const faqs = {
 } as const;
 
 export const siteImages: Record<string, string> = {
-  logo: "logo.jpg",
   masteryBand: "carver.jpg",
   customOrderCta: "door.jpg",
   aboutHero: "carver.jpg",
@@ -567,7 +566,6 @@ export const siteImages: Record<string, string> = {
   customFurnished: "mandir.jpg",
   customSemi: "jali.jpg",
   customFree: "nameboard.jpg",
-  staffLogin: "logo.jpg",
   wholesaleLogin: "ply3.jpg",
   newsletterPopup: "carver.jpg",
 };
