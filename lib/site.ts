@@ -1,6 +1,16 @@
 export type NavLink = { label: string; href: string };
 export type NavItem = NavLink | { label: string; children: NavLink[] };
 
+/** Latest brand artwork (static files in public/brand). */
+export const logos = {
+  /** Horizontal kalash + wordmark, transparent; for light backgrounds. */
+  header: "/brand/logo-header.webp",
+  /** Square full logo on cream. */
+  square: "/brand/logo-footer.webp",
+  /** Kalash mark on a cream tile; for small slots on dark backgrounds. */
+  mark: "/brand/icon-192.png",
+} as const;
+
 export const site = {
   brand: "Laxmi Wood Carvings",
   shortBrand: "VK",

@@ -1,8 +1,5 @@
-import { getSiteSettings } from "@/lib/services/settings";
 
 export async function GET() {
-  const { images } = await getSiteSettings();
-  const icon = images.logo;
   return Response.json(
     {
       name: "VK Works — Laxmi Wood Carvings",
@@ -12,12 +9,10 @@ export async function GET() {
       display: "standalone",
       background_color: "#2b1810",
       theme_color: "#2b1810",
-      icons: icon
-        ? [
-            { src: icon, sizes: "192x192", type: "image/jpeg" },
-            { src: icon, sizes: "512x512", type: "image/jpeg" },
-          ]
-        : [],
+      icons: [
+        { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+        { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
     },
     {
       headers: {

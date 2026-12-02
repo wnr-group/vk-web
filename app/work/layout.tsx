@@ -4,8 +4,7 @@ import Link from "next/link";
 import { staffLogout } from "@/app/staff/actions";
 import { Button } from "@/components/ui/button";
 import { requireStaffPage } from "@/lib/auth/staff";
-import { getSiteSettings } from "@/lib/services/settings";
-import { site } from "@/lib/site";
+import { logos, site } from "@/lib/site";
 import { TEAM_LABELS } from "@/lib/validation/staff";
 import { initials } from "@/lib/work";
 
@@ -19,21 +18,19 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function WorkLayout({ children }: LayoutProps<"/work">) {
-  const [staff, { images }] = await Promise.all([requireStaffPage(), getSiteSettings()]);
+  const staff = await requireStaffPage();
   return (
     <div className="flex min-h-dvh flex-col bg-cream lg:bg-admin-bg">
       <header className="hidden bg-espresso text-on-dark-strong lg:block">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-6 py-2.5">
           <div className="flex items-center gap-3.5">
-            {images.logo && (
-              <Image
-                src={images.logo}
-                alt={site.brand}
-                width={52}
-                height={52}
-                className="size-[52px] rounded-lg"
-              />
-            )}
+            <Image
+              src={logos.mark}
+              alt={site.brand}
+              width={52}
+              height={52}
+              className="size-[52px] rounded-lg"
+            />
             <div className="flex flex-col">
               <span className="text-base font-bold">Employee portal</span>
               <span className="text-xs text-on-dark-muted">Only the work allotted to you</span>

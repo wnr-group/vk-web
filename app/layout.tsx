@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
-import { getSiteSettings } from "@/lib/services/settings";
-import { site } from "@/lib/site";
+import { logos, site } from "@/lib/site";
 import "./globals.css";
 import { siteUrlOrLocal } from "@/lib/site-url";
 
@@ -16,21 +15,18 @@ const instrument = Instrument_Serif({
 
 const siteUrl = siteUrlOrLocal();
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { images } = await getSiteSettings();
-  return {
-    metadataBase: new URL(siteUrl),
-    title: { default: `${site.brand} — ${site.tagline}`, template: `%s | ${site.brand}` },
-    description: site.description,
-    icons: images.logo ? { icon: images.logo, apple: images.logo } : undefined,
-    openGraph: {
-      siteName: site.brand,
-      locale: "en_IN",
-      type: "website",
-      images: images.logo ? [images.logo] : [],
-    },
-  };
-}
+// Favicons come from app/favicon.ico, app/icon.png and app/apple-icon.png.
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: { default: `${site.brand} — ${site.tagline}`, template: `%s | ${site.brand}` },
+  description: site.description,
+  openGraph: {
+    siteName: site.brand,
+    locale: "en_IN",
+    type: "website",
+    images: [{ url: logos.square, width: 480, height: 502, alt: site.brand }],
+  },
+};
 
 export const viewport: Viewport = { themeColor: "#2c1b10" };
 
