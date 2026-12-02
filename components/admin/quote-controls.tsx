@@ -16,6 +16,7 @@ import { Table, Td, Th } from "@/components/ui/table";
 import { formatRupees, formatRupeesExact, paiseToRupeesInput, parseRupees } from "@/lib/format";
 import { idle, type FormState } from "@/lib/forms";
 import { SEND_VIA_LABELS } from "@/lib/wholesale";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 const STATUS_BUTTONS = [
   { status: "QUOTED", label: "Mark quoted" },
@@ -115,7 +116,12 @@ export function QuoteReplyForm({
   const today = new Date().toISOString().slice(0, 10);
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <Card className="overflow-hidden">
         <h2 className="border-b border-line px-5 py-4 text-[19px]">
           Requested products — enter your prices

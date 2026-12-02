@@ -71,6 +71,7 @@ test("employee lifecycle: create, forced password change, no admin access, deact
 
   await open(admin, "/admin/employees");
   const row = admin.getByRole("row", { name: new RegExp(name) });
+  admin.once("dialog", (dialog) => dialog.accept());
   await row.getByRole("button", { name: "Deactivate" }).click();
   await expect(row.getByText("Deactivated")).toBeVisible();
 

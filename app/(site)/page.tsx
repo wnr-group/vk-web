@@ -8,6 +8,8 @@ import { PremiumCarousel } from "@/components/home/premium-carousel";
 import { WordMarquee } from "@/components/home/word-marquee";
 import { CountUp } from "@/components/site/count-up";
 import { HeroSlider } from "@/components/site/hero-slider";
+import { catalogueImageKey, HOME_DEITIES } from "@/lib/design-media";
+import { mediaUrl } from "@/lib/media";
 import { countCatalogue, getProductsByTag, listProducts } from "@/lib/services/catalog";
 import { getBanners, getFaqs } from "@/lib/services/content";
 import { getSiteSettings } from "@/lib/services/settings";
@@ -17,15 +19,11 @@ const h2 = "m-0 font-serif text-[40px] leading-[1.05] tracking-[-.025em] text-wo
 const wrap = "mx-auto max-w-[1272px] px-4 sm:px-6";
 const delay = (s: number) => ({ "--d": `${s.toFixed(2)}s` }) as React.CSSProperties;
 
-/** Deity tiles: name, collection and the photo of a representative piece. */
-const DEITIES: Deity[] = [
-  { name: "Ganesha", href: "/products?collection=ganesh", image: "/catalog/p013-1.webp" },
-  { name: "Lakshmi", href: "/products?collection=lakshmi", image: "/catalog/p031-1.webp" },
-  { name: "Hanuman", href: "/products?collection=hanuman", image: "/catalog/p010-1.webp" },
-  { name: "Saraswathi", href: "/products?collection=sarawathi", image: "/catalog/p051-1.webp" },
-  { name: "Buddha", href: "/products?collection=buddha", image: "/catalog/p086-1.webp" },
-  { name: "Krishna", href: "/products?collection=krishna", image: "/catalog/p047-1.webp" },
-];
+const DEITIES: Deity[] = HOME_DEITIES.map((d) => ({
+  name: d.name,
+  href: d.href,
+  image: mediaUrl(catalogueImageKey(d.piece, 1))!,
+}));
 
 const TABS: { label: string; collection?: string }[] = [
   { label: "All" },
@@ -127,7 +125,17 @@ export default async function HomePage() {
 
   return (
     <div className="overflow-x-clip bg-cream">
-      <HeroSlider slides={slides} />
+      <HeroSlider
+        slides={slides}
+        frame={{
+          pillarLeft: settings.images.heroPillarLeft,
+          pillarRight: settings.images.heroPillarRight,
+          beam: settings.images.heroBeam,
+          crest: settings.images.heroCrest,
+          video: settings.images.heroVideo,
+          poster: settings.images.heroPoster,
+        }}
+      />
 
       <section className="relative overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,#f3e9d8,transparent_80%)] py-20 lg:pt-[124px] lg:pb-[92px]">
         <div className={wrap}>
@@ -192,13 +200,17 @@ export default async function HomePage() {
                 aria-hidden="true"
                 className="absolute top-4 -right-4 -bottom-4 left-4 rounded-t-full border border-gold/50"
               />
-              <ParallaxImage
-                src="/home/craft-carver.webp"
-                alt="A craftsman in a Mysore workshop hand-carving a wooden deity"
-                position="50% 30%"
-                sizes="(min-width: 1024px) 448px, 90vw"
-                className="relative aspect-[448/620] overflow-hidden rounded-t-full bg-espresso"
-              />
+              {settings.images.homeCraft ? (
+                <ParallaxImage
+                  src={settings.images.homeCraft}
+                  alt="A craftsman in a Mysore workshop hand-carving a wooden deity"
+                  position="50% 30%"
+                  sizes="(min-width: 1024px) 448px, 90vw"
+                  className="relative aspect-[448/620] overflow-hidden rounded-t-full bg-espresso"
+                />
+              ) : (
+                <div className="relative aspect-[448/620] rounded-t-full bg-espresso" />
+              )}
               <div
                 className="rvp absolute bottom-10 -left-3 flex flex-col gap-1 border border-gold/60 bg-cocoa px-[18px] py-3.5"
                 style={delay(0.35)}
@@ -355,28 +367,28 @@ export default async function HomePage() {
           <ul className="mt-14 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:grid-rows-[272px_272px]">
             <Reel
               className="row-span-2 max-lg:h-[420px]"
-              video="/home/reel-shavings.mp4"
+              video={settings.images.homeReel1 ?? undefined}
               title="From shavings to sacred"
               handle={handle}
               href={instagram}
             />
             <Reel
               className="h-[200px] lg:h-auto"
-              image="/home/ig-mandir.webp"
+              image={settings.images.homeInstagram1 ?? undefined}
               alt="Heirloom mandir"
               href={instagram}
               d={0.08}
             />
             <Reel
               className="h-[200px] lg:h-auto"
-              image="/home/ig-apsara.webp"
+              image={settings.images.homeInstagram2 ?? undefined}
               alt="Celestial apsara"
               href={instagram}
               d={0.16}
             />
             <Reel
               className="row-span-2 max-lg:h-[420px]"
-              video="/home/reel-angles.mp4"
+              video={settings.images.homeReel2 ?? undefined}
               title="Every angle, up close"
               handle={handle}
               href={instagram}
@@ -384,7 +396,7 @@ export default async function HomePage() {
             />
             <Reel
               className="col-span-2 h-[220px] lg:h-auto"
-              image="/home/ig-temple.webp"
+              image={settings.images.homeInstagram3 ?? undefined}
               alt="Temple scene wall mount"
               href={instagram}
               d={0.32}
@@ -431,13 +443,15 @@ export default async function HomePage() {
             </div>
             <div className="rv flex justify-center" style={delay(0.15)}>
               <div className="relative aspect-[380/476] w-full max-w-[380px] overflow-hidden rounded-t-full rounded-b border-[1.5px] border-gold shadow-[0_30px_60px_rgba(73,53,38,.22)]">
-                <Image
-                  src="/home/faq-carver.webp"
-                  alt="A woodcarver shaping the face of a wooden deity"
-                  fill
-                  sizes="380px"
-                  className="object-cover"
-                />
+                {settings.images.homeFaq && (
+                  <Image
+                    src={settings.images.homeFaq}
+                    alt="A woodcarver shaping the face of a wooden deity"
+                    fill
+                    sizes="380px"
+                    className="object-cover"
+                  />
+                )}
               </div>
             </div>
           </div>

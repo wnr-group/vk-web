@@ -7,7 +7,7 @@ import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
 import { Table, Td, Th } from "@/components/ui/table";
 import { requireAdminPage } from "@/lib/auth/staff";
-import { listActiveEmployees, listAllWork } from "@/lib/services/work";
+import { listWorkFilterEmployees, listAllWork } from "@/lib/services/work";
 import {
   dueInfo,
   initials,
@@ -25,7 +25,7 @@ export default async function WorksPage({ searchParams }: PageProps<"/admin/work
   await requireAdminPage();
   const sp = await searchParams;
   const view = sp.view === "table" ? "table" : "board";
-  const employees = await listActiveEmployees();
+  const employees = await listWorkFilterEmployees();
   const employee =
     typeof sp.employee === "string" && /^[a-z0-9]{10,40}$/.test(sp.employee)
       ? sp.employee

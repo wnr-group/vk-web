@@ -5,14 +5,15 @@ import { countPendingBuyers } from "@/lib/services/buyers";
 import { countNewEnquiries } from "@/lib/services/enquiries";
 import { orderStatusCounts } from "@/lib/services/orders";
 import { countNewQuotes } from "@/lib/services/quotes";
-import { logos } from "@/lib/site";
+import { getSiteSettings } from "@/lib/services/settings";
 import { ROLE_LABELS } from "@/lib/validation/staff";
 
 export const instant = false;
 
 export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireAdminPage();
-  const [newEnquiries, newQuotes, pendingBuyers, orderCounts] = await Promise.all([
+  const [settings, newEnquiries, newQuotes, pendingBuyers, orderCounts] = await Promise.all([
+    getSiteSettings(),
     countNewEnquiries(),
     countNewQuotes(),
     countPendingBuyers(),
@@ -22,7 +23,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/admin">) {
     <div className="flex min-h-dvh flex-col lg:flex-row">
       <AdminSidebar
         user={{ name: staff.name, roleLabel: ROLE_LABELS[staff.role] }}
-        logoUrl={logos.dark.src}
+        logoUrl={settings.images.footerLogo}
         badges={{
           "/admin/quotes": newEnquiries + newQuotes,
           "/admin/buyers": pendingBuyers,

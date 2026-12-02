@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   cardCta,
   catalogPriceLabel,
@@ -93,9 +93,19 @@ describe("JSON parsing", () => {
 });
 
 describe("mediaUrl", () => {
-  it("builds an encoded /media link from a storage key", () => {
-    expect(mediaUrl("products/lord-ganesha/1.jpg")).toBe("/media/products/lord-ganesha/1.jpg");
-    expect(mediaUrl("banners/a b.jpg")).toBe("/media/banners/a%20b.jpg");
+  const cdn = "https://abc.supabase.co/storage/v1/object/public/product-images";
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("builds an encoded Supabase Storage link from a storage key", () => {
+    vi.stubEnv("NEXT_PUBLIC_MEDIA_BASE_URL", `${cdn}/`);
+    expect(mediaUrl("products/lord-ganesha/1.jpg")).toBe(`${cdn}/products/lord-ganesha/1.jpg`);
+    expect(mediaUrl("banners/a b.jpg")).toBe(`${cdn}/banners/a%20b.jpg`);
     expect(mediaUrl(null)).toBeNull();
+  });
+
+  it("gives no link when storage is not configured", () => {
+    vi.stubEnv("NEXT_PUBLIC_MEDIA_BASE_URL", "");
+    expect(mediaUrl("products/lord-ganesha/1.jpg")).toBeNull();
   });
 });

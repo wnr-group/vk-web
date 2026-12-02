@@ -9,6 +9,7 @@ import { Field, Textarea } from "@/components/ui/field";
 import { OptionCard } from "@/components/ui/option-card";
 import { idle, type FormState } from "@/lib/forms";
 import { ENQUIRY_STATUS_LABELS } from "@/lib/validation/enquiry";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 const HINTS: Record<EnquiryStatus, string> = {
   NEW: "Not answered yet",
@@ -33,7 +34,7 @@ export function EnquiryStatusForm({
   );
   return (
     <Card className="p-5">
-      <form action={action} className="flex flex-col gap-4">
+      <form action={action} onSubmit={keepValuesOnSubmit(action)} className="flex flex-col gap-4">
         <fieldset className="flex flex-col gap-2.5">
           <legend className="mb-1.5 text-[15px] font-bold">Status</legend>
           {(Object.keys(ENQUIRY_STATUS_LABELS) as EnquiryStatus[]).map((s) => (

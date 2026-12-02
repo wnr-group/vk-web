@@ -8,9 +8,6 @@ import type { BannerView } from "@/lib/services/content";
 
 const INTERVAL = 5500;
 const HERO_HEIGHT = 792;
-/** Hero footage and its still from the v4 design. */
-const HERO_VIDEO = "/home/hero.mp4";
-const HERO_POSTER = "/home/hero-poster.webp";
 
 function subscribeMotion(onChange: () => void) {
   const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -23,7 +20,17 @@ function subscribeMotion(onChange: () => void) {
  * and the beam drops in on load; on scroll the video sinks and zooms, the pillars part and the
  * headline drifts down.
  */
-export function HeroSlider({ slides }: { slides: BannerView[] }) {
+/** The carved frame and footage, from the site image slots (Admin → Content). */
+export type HeroFrame = {
+  pillarLeft: string | null;
+  pillarRight: string | null;
+  beam: string | null;
+  crest: string | null;
+  video: string | null;
+  poster: string | null;
+};
+
+export function HeroSlider({ slides, frame }: { slides: BannerView[]; frame: HeroFrame }) {
   const [current, setCurrent] = useState(0);
   const [changed, setChanged] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -93,12 +100,10 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
           className="absolute inset-0"
           style={{ transform: "translateY(var(--hero-vy, 0%)) scale(var(--hero-vs, 1))" }}
         >
-          {reduceMotion ? (
-            <Image src={HERO_POSTER} alt="" fill preload sizes="100vw" className="object-cover" />
-          ) : (
+          {frame.video && !reduceMotion ? (
             <video
-              src={HERO_VIDEO}
-              poster={HERO_POSTER}
+              src={frame.video}
+              poster={frame.poster ?? undefined}
               autoPlay
               muted
               loop
@@ -107,6 +112,18 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
               aria-hidden="true"
               className="block size-full animate-[fade-in_1.6s_ease_.15s_both] object-cover"
             />
+          ) : (
+            frame.poster && (
+              <Image
+                src={frame.poster}
+                alt=""
+                fill
+                unoptimized
+                preload
+                sizes="100vw"
+                className="object-cover"
+              />
+            )
           )}
         </div>
       </div>
@@ -118,23 +135,39 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
       <div aria-hidden="true" className="hero-depth pointer-events-none absolute inset-0" />
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1]">
-        <div className="hero-beam absolute inset-x-0 top-0 h-[7.3%]" />
-        <Pillar
-          side="l"
-          style={{ transform: "translateX(calc(var(--hero-px, 0%) * -1)) scaleX(.74)" }}
-        />
-        <Pillar side="r" style={{ transform: "translateX(var(--hero-px, 0%)) scaleX(.74)" }} />
-        <div className="hero-crest">
-          <Image
-            src="/home/crest.webp"
-            alt=""
-            width={900}
-            height={424}
-            unoptimized
-            preload
-            className="block h-auto w-full"
+        {frame.beam && (
+          <div
+            className="hero-beam absolute inset-x-0 top-0 h-[7.3%]"
+            style={{ "--hero-beam": `url("${frame.beam}")` } as CSSProperties}
           />
-        </div>
+        )}
+        {frame.pillarLeft && (
+          <Pillar
+            side="l"
+            src={frame.pillarLeft}
+            style={{ transform: "translateX(calc(var(--hero-px, 0%) * -1)) scaleX(.74)" }}
+          />
+        )}
+        {frame.pillarRight && (
+          <Pillar
+            side="r"
+            src={frame.pillarRight}
+            style={{ transform: "translateX(var(--hero-px, 0%)) scaleX(.74)" }}
+          />
+        )}
+        {frame.crest && (
+          <div className="hero-crest">
+            <Image
+              src={frame.crest}
+              alt=""
+              width={900}
+              height={424}
+              unoptimized
+              preload
+              className="block h-auto w-full"
+            />
+          </div>
+        )}
       </div>
 
       {slides.map((s, i) => {
@@ -221,7 +254,7 @@ export function HeroSlider({ slides }: { slides: BannerView[] }) {
   );
 }
 
-function Pillar({ side, style }: { side: "l" | "r"; style: CSSProperties }) {
+function Pillar({ side, src, style }: { side: "l" | "r"; src: string; style: CSSProperties }) {
   return (
     <div
       className={clsx(
@@ -230,7 +263,7 @@ function Pillar({ side, style }: { side: "l" | "r"; style: CSSProperties }) {
       )}
     >
       <Image
-        src={side === "l" ? "/home/pillar-left.webp" : "/home/pillar-right.webp"}
+        src={src}
         alt=""
         width={side === "l" ? 430 : 423}
         height={1100}

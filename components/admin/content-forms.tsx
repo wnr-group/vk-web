@@ -17,8 +17,8 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import type { MediaFolder } from "@/lib/files";
 import { FormStatus } from "@/components/admin/form-status";
 import { idle, type FormState } from "@/lib/forms";
-import { put } from "@/components/site/order-file-upload";
-import { uploadImage } from "./upload-image";
+import { uploadImage, uploadVideo } from "./upload-image";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 export function ImagePicker({
   id,
@@ -145,20 +145,9 @@ function VideoPicker({
           e.target.value = "";
           if (!file) return;
           setProblem("");
-          if (file.type !== "video/mp4") return setProblem("Upload an MP4 video.");
-          if (file.size > 30 * 1024 * 1024) return setProblem("That video is larger than 30 MB.");
           setProgress(0);
           try {
-            const res = await fetch("/api/admin/uploads/video", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ type: file.type, size: file.size }),
-            });
-            const data = (await res.json()) as { key?: string; uploadUrl?: string; error?: string };
-            if (!res.ok || !data.key || !data.uploadUrl)
-              throw new Error(data.error ?? "Upload failed");
-            await put(data.uploadUrl, file, file.type, setProgress);
-            setVideo({ key: data.key, url: `/media/${data.key}` });
+            setVideo(await uploadVideo(file, setProgress));
           } catch (err) {
             setProblem(err instanceof Error ? err.message : "Upload failed");
           } finally {
@@ -208,7 +197,12 @@ export function BannerForm({
   const isTicker = placement === "TICKER";
   const isTile = placement === "HOME_TILE";
   return (
-    <form action={action} noValidate className="flex flex-col gap-3">
+    <form
+      action={action}
+      onSubmit={banner ? keepValuesOnSubmit(action) : undefined}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       {!isTicker && (
         <ImagePicker
           id={`${p}-img`}
@@ -339,7 +333,12 @@ export function FaqForm({
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   const p = faq?.id ?? `new-faq-${page}`;
   return (
-    <form action={action} noValidate className="flex flex-col gap-3">
+    <form
+      action={action}
+      onSubmit={faq ? keepValuesOnSubmit(action) : undefined}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <Field id={`${p}-q`} label="Question" required error={errors.question}>
         <Input
           id={`${p}-q`}
@@ -385,7 +384,7 @@ export function StatsForm({
     ["wholesalePartners", "Wholesale partners"],
   ] as const;
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} onSubmit={keepValuesOnSubmit(action)} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-4">
         {fields.map(([k, label]) => (
           <Field key={k} id={`stat-${k}`} label={label}>
@@ -410,7 +409,7 @@ export function HomeRowsForm({
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveHomeRowsAction, idle);
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} onSubmit={keepValuesOnSubmit(action)} className="flex flex-col gap-3">
       <Field
         id="home-rows"
         label="Product rows on the home page"
@@ -438,10 +437,12 @@ export function SiteImageSlot({
   slot,
   label,
   initial,
+  video = false,
 }: {
   slot: string;
   label: string;
   initial: { key: string; url: string } | null;
+  video?: boolean;
 }) {
   const [image, setImage] = useState(initial);
   const [message, setMessage] = useState<FormState>(idle);
@@ -452,7 +453,18 @@ export function SiteImageSlot({
       <span className="text-[13px] font-semibold">{label}</span>
       <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-linen">
         {image ? (
-          <Image src={image.url} alt="" fill sizes="240px" className="object-cover" />
+          video ? (
+            <video
+              src={image.url}
+              muted
+              loop
+              autoPlay
+              playsInline
+              className="absolute inset-0 size-full object-cover"
+            />
+          ) : (
+            <Image src={image.url} alt="" fill sizes="240px" className="object-cover" />
+          )
         ) : (
           <span className="absolute inset-0 flex items-center justify-center text-xs text-muted">
             Not set
@@ -467,7 +479,7 @@ export function SiteImageSlot({
       <input
         id={`slot-${slot}`}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/avif"
+        accept={video ? "video/mp4" : "image/jpeg,image/png,image/webp,image/avif"}
         className="sr-only"
         onChange={async (e) => {
           const file = e.target.files?.[0];
@@ -475,7 +487,7 @@ export function SiteImageSlot({
           if (!file) return;
           setBusy(true);
           try {
-            const uploaded = await uploadImage(file, "site");
+            const uploaded = video ? await uploadVideo(file) : await uploadImage(file, "site");
             startSaving(async () => {
               const result = await saveSiteImageAction(slot, uploaded.key);
               setMessage(result);
@@ -498,6 +510,7 @@ export function SiteImageSlot({
       >
         {image ? "Replace" : "Upload"}
       </label>
+      {video && <span className="text-xs text-muted">MP4, up to 30 MB.</span>}
       <FormStatus state={message} />
     </div>
   );

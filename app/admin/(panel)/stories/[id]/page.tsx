@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { StoryForm } from "@/components/admin/story-form";
 import { PageBody, PageHeader } from "@/components/admin/ui";
-import { Button, buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requireAdminPage } from "@/lib/auth/staff";
 import { mediaUrl } from "@/lib/media";
@@ -35,9 +36,12 @@ export default async function EditStoryPage({ params }: PageProps<"/admin/storie
               </Link>
             )}
             <form action={deleteStoryAction.bind(null, story.id)}>
-              <Button type="submit" variant="danger" size="sm">
+              <ConfirmSubmit
+                message={`Delete the story “${story.title}”? This can't be undone.`}
+                className={buttonClass({ variant: "danger", size: "sm" })}
+              >
                 Delete
-              </Button>
+              </ConfirmSubmit>
             </form>
           </div>
         }

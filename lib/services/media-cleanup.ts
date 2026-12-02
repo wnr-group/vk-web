@@ -1,12 +1,11 @@
 import "server-only";
+import { catalogueImageKey, HOME_DEITIES } from "@/lib/design-media";
 import { prisma } from "@/lib/db";
 import { BUCKETS, removeFiles } from "@/lib/storage";
 
 export async function removeUnusedMedia(keys: (string | null | undefined)[]) {
-  // Paths like "/catalog/…" are files shipped with the site, not storage objects.
-  const candidates = [
-    ...new Set(keys.filter((k): k is string => Boolean(k) && !k!.startsWith("/"))),
-  ];
+  const reserved = new Set(HOME_DEITIES.map((d) => catalogueImageKey(d.piece, 1)));
+  const candidates = [...new Set(keys.filter((k): k is string => Boolean(k) && !reserved.has(k!)))];
   if (candidates.length === 0) return;
   const [banners, products, stories, categories, settings] = await Promise.all([
     prisma.banner.findMany({

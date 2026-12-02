@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
   const { images } = await getSiteSettings();
-  const logo = images.staffLogin ?? logos.dark.src;
+  const logo = images.staffLogin ?? images.footerLogo;
   return (
     <main className="flex flex-1 flex-col bg-espresso sm:items-center sm:justify-center sm:px-4 sm:py-12">
       <div className="flex w-full flex-1 flex-col gap-2.5 sm:max-w-[440px] sm:flex-none sm:items-center sm:gap-6">
@@ -20,8 +20,8 @@ export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
             <Image
               src={logo}
               alt={site.brand}
-              width={436}
-              height={349}
+              width={logos.dark.width}
+              height={logos.dark.height}
               preload
               className="block h-24 w-auto sm:h-32"
             />

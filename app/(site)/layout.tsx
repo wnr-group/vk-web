@@ -15,11 +15,15 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         Skip to content
       </a>
       <RevealOnScroll />
-      <SiteHeader contact={settings.contact} />
+      <SiteHeader contact={settings.contact} logo={settings.images.headerLogo} />
       <main id="main" className="flex-1">
         {children}
       </main>
-      <SiteFooter contact={settings.contact} social={settings.social} />
+      <SiteFooter
+        contact={settings.contact}
+        social={settings.social}
+        logo={settings.images.footerLogo}
+      />
       <BackToTop />
     </>
   );

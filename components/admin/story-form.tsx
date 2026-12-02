@@ -7,6 +7,7 @@ import { Checkbox, Field, Input, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idle, type FormState } from "@/lib/forms";
 import { ImagePicker } from "./content-forms";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 export type StoryValues = {
   id: string | null;
@@ -28,7 +29,12 @@ export function StoryForm({ story }: { story: StoryValues }) {
   );
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      noValidate
+      className="flex flex-col gap-4"
+    >
       <ImagePicker
         id="st-cover"
         name="coverKey"

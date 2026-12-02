@@ -1,13 +1,16 @@
 export type NavLink = { label: string; href: string };
 export type NavItem = NavLink | { label: string; children: NavLink[] };
 
-/** Latest brand artwork (static files in public/brand). */
+/**
+ * Brand artwork sizes. The logos themselves are site image slots (Admin → Content):
+ * `headerLogo` is the bronze logo for light backgrounds, `footerLogo` the gold one for dark.
+ */
 export const logos = {
-  /** Arch, kalash and wordmark in bronze; for light backgrounds. 522×327, transparent. */
-  light: { src: "/brand/logo-header.webp", width: 522, height: 327 },
-  /** The same logo in gold; for dark backgrounds. 436×349, transparent. */
-  dark: { src: "/brand/logo-footer.webp", width: 436, height: 349 },
-  /** Link-preview image: the logo centred on cream. */
+  /** Arch, kalash and wordmark in bronze. 522×327, transparent. */
+  light: { width: 522, height: 327 },
+  /** The same logo in gold. 436×349, transparent. */
+  dark: { width: 436, height: 349 },
+  /** Link-preview image: the logo centred on cream (public/brand). */
   og: { src: "/brand/og.jpg", width: 1200, height: 630 },
 } as const;
 

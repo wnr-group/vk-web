@@ -17,6 +17,7 @@ import { idle, type FormState } from "@/lib/forms";
 import { paiseToRupeesInput } from "@/lib/format";
 import { formatIndianMobile } from "@/lib/phone";
 import { INDIAN_STATES, type ShopSettings } from "@/lib/shop";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 
 export function ContactForm({
   values,
@@ -32,7 +33,12 @@ export function ContactForm({
   const [state, action, pending] = useActionState<FormState, FormData>(saveContactAction, idle);
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   return (
-    <form action={action} noValidate className="flex flex-col gap-3">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="c-phone" label="Phone (calls)" error={errors.phone}>
           <Input
@@ -94,7 +100,12 @@ export function SocialForm({ values }: { values: { instagram: string; facebook: 
   const [state, action, pending] = useActionState<FormState, FormData>(saveSocialAction, idle);
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   return (
-    <form action={action} noValidate className="flex flex-col gap-3">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <div className="grid gap-3 sm:grid-cols-2">
         <Field id="s-ig" label="Instagram link" error={errors.instagram}>
           <Input
@@ -130,7 +141,12 @@ export function NotificationsForm({ emails }: { emails: string[] }) {
   );
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   return (
-    <form action={action} noValidate className="flex flex-col gap-3">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      noValidate
+      className="flex flex-col gap-3"
+    >
       <Field
         id="n-emails"
         label="VK inboxes"
@@ -259,7 +275,12 @@ export function ShopSettingsForm({ values }: { values: ShopSettings }) {
   );
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form
+      action={action}
+      onSubmit={keepValuesOnSubmit(action)}
+      noValidate
+      className="flex flex-col gap-4"
+    >
       <div className="grid gap-3 sm:grid-cols-3">
         <Field id="s-fee" label="Shipping fee (₹)" error={errors.shippingFee}>
           <Input

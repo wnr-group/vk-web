@@ -87,6 +87,28 @@ export async function uploadFile(bucket: Bucket, key: string, bytes: Uint8Array)
   if (!res.ok) throw new Error(`Upload failed for ${key}: ${res.status} ${await res.text()}`);
 }
 
+export async function listFileNames(bucket: Bucket, folder: string) {
+  const names = new Set<string>();
+  const limit = 1000;
+  for (let offset = 0; ; offset += limit) {
+    const res = await fetch(`${serverUrl()}/storage/v1/object/list/${bucket}`, {
+      method: "POST",
+      headers: { ...adminHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prefix: folder,
+        limit,
+        offset,
+        sortBy: { column: "name", order: "asc" },
+      }),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`Could not list ${bucket}/${folder}: ${res.status}`);
+    const rows = (await res.json()) as { name: string }[];
+    for (const row of rows) names.add(`${folder}/${row.name}`);
+    if (rows.length < limit) return names;
+  }
+}
+
 export async function removeFiles(bucket: Bucket, keys: string[]) {
   if (keys.length === 0) return;
   const res = await fetch(`${serverUrl()}/storage/v1/object/${bucket}`, {
@@ -95,16 +117,6 @@ export async function removeFiles(bucket: Bucket, keys: string[]) {
     body: JSON.stringify({ prefixes: keys }),
   });
   if (!res.ok) throw new Error(`Delete failed: ${res.status} ${await res.text()}`);
-}
-
-export async function fetchPublicFile(bucket: Bucket, key: string, range?: string | null) {
-  const path = safeObjectPath(key);
-  if (!path) return null;
-  const res = await fetch(`${serverUrl()}/storage/v1/object/public/${bucket}/${path}`, {
-    cache: "no-store",
-    headers: range ? { Range: range } : undefined,
-  }).catch(() => null);
-  return res?.ok ? res : null;
 }
 
 function browserStorageUrl(relative: string) {

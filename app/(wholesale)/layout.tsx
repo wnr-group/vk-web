@@ -11,12 +11,20 @@ export default async function WholesaleLayout({ children }: LayoutProps<"/">) {
   const [settings, count] = await Promise.all([getSiteSettings(), quoteListCount(buyer.id)]);
   return (
     <>
-      <WholesaleHeader businessName={buyer.businessName} quoteCount={count} />
+      <WholesaleHeader
+        businessName={buyer.businessName}
+        quoteCount={count}
+        logo={settings.images.headerLogo}
+      />
       <main id="main" className="flex-1">
         {children}
       </main>
       <div className="print:hidden">
-        <SiteFooter contact={settings.contact} social={settings.social} />
+        <SiteFooter
+          contact={settings.contact}
+          social={settings.social}
+          logo={settings.images.footerLogo}
+        />
       </div>
     </>
   );

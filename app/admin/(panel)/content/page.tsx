@@ -10,6 +10,7 @@ import {
   StatsForm,
   type BannerValues,
 } from "@/components/admin/content-forms";
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { PageBody, PageHeader } from "@/components/admin/ui";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -21,6 +22,7 @@ import {
   defaultSettings,
   parseSettings,
   SITE_IMAGE_SLOTS,
+  SITE_VIDEO_SLOTS,
   type SiteImageSlot as Slot,
 } from "@/lib/validation/settings";
 import { deleteBannerAction, deleteFaqAction, moveBannerAction, moveFaqAction } from "./actions";
@@ -163,12 +165,12 @@ async function Banners({ placement }: { placement: BannerPlacement }) {
                       </button>
                     </form>
                     <form action={deleteBannerAction.bind(null, b.id)}>
-                      <button
-                        type="submit"
+                      <ConfirmSubmit
+                        message="Delete this banner? It disappears from the website straight away."
                         className="min-h-9 cursor-pointer rounded-lg px-3 text-sm font-semibold text-danger"
                       >
                         Delete
-                      </button>
+                      </ConfirmSubmit>
                     </form>
                   </div>
                 </div>
@@ -234,12 +236,12 @@ async function Faqs() {
                         </button>
                       </form>
                       <form action={deleteFaqAction.bind(null, f.id)}>
-                        <button
-                          type="submit"
+                        <ConfirmSubmit
+                          message={`Delete the question “${f.question}”?`}
                           className="min-h-8 cursor-pointer rounded px-2 text-sm font-semibold text-danger"
                         >
-                          Delete
-                        </button>
+                          Delete<span className="sr-only"> {f.question}</span>
+                        </ConfirmSubmit>
                       </form>
                     </div>
                   </div>
@@ -303,8 +305,8 @@ async function Photos() {
   return (
     <>
       <p className="text-sm text-muted">
-        Photos used around the site. Product photos are managed on each product; hero slides and
-        tiles on their own tabs.
+        Photos, logos and reel videos used around the site. Product photos are managed on each
+        product; hero slides and tiles on their own tabs.
       </p>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
         {(Object.keys(SITE_IMAGE_SLOTS) as Slot[]).map((slot) => {
@@ -314,6 +316,7 @@ async function Photos() {
               key={slot}
               slot={slot}
               label={SITE_IMAGE_SLOTS[slot]}
+              video={SITE_VIDEO_SLOTS.includes(slot)}
               initial={key ? { key, url: mediaUrl(key)! } : null}
             />
           );

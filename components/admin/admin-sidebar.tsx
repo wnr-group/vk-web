@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icons";
+import { logos } from "@/lib/site";
 import { site } from "@/lib/site";
 import { adminNav } from "./admin-nav";
 
@@ -46,8 +47,8 @@ export function AdminSidebar({
             <Image
               src={logoUrl}
               alt=""
-              width={436}
-              height={349}
+              width={logos.dark.width}
+              height={logos.dark.height}
               className="block h-11 w-auto shrink-0 lg:h-14"
             />
           )}

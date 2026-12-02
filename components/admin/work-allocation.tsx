@@ -16,6 +16,7 @@ import { Chip } from "@/components/ui/chip";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { idle, type FormState } from "@/lib/forms";
+import { keepValuesOnSubmit } from "@/lib/keep-values";
 import {
   WORK_PRIORITIES,
   WORK_PRIORITY_LABELS,
@@ -137,6 +138,7 @@ function EditRow({
       <td colSpan={7} className="border-b border-line-soft bg-[#FBF6EC] p-4">
         <form
           action={action}
+          onSubmit={keepValuesOnSubmit(action)}
           className="grid gap-2.5 sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] sm:items-end"
         >
           <JobFields prefix={`edit-${row.id}`} employees={employees} row={row} />

@@ -7,14 +7,16 @@ import { WholesaleNav } from "./wholesale-nav";
 export function WholesaleHeader({
   businessName,
   quoteCount,
+  logo,
 }: {
   businessName: string;
   quoteCount: number;
+  logo: string | null;
 }) {
   return (
     <div className="print:hidden">
       <HeaderShell>
-        <BrandLogo />
+        <BrandLogo src={logo} />
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <WholesaleNav />
           <div className="flex flex-wrap items-center gap-2.5">

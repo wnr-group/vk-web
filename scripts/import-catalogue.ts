@@ -6,10 +6,19 @@
  *   npx tsx scripts/import-catalogue.ts            # import if not done yet
  *   npx tsx scripts/import-catalogue.ts --force    # re-run (updates the imported pieces)
  */
+import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, type Prisma } from "@prisma/client";
+import {
+  catalogueImageKey,
+  catalogueSourceFile,
+  DESIGN_SITE_MEDIA,
+  isDesignMediaKey,
+  siteMediaKey,
+} from "@/lib/design-media";
+import { BUCKETS, listFileNames, uploadFile } from "@/lib/storage";
 
 type Spec = { k: string; v: string };
 type Item = {
@@ -63,27 +72,7 @@ async function pool<T>(items: T[], size: number, run: (item: T) => Promise<void>
   );
 }
 
-/** One-time: the client's updated figures (45+ years, 60+ craftsmen). Later admin edits stay. */
-async function updateStats() {
-  const key = "content.stats-2026-12";
-  if (await prisma.setting.findUnique({ where: { key } })) return;
-  const row = await prisma.setting.findUnique({ where: { key: "stats" } });
-  if (row) {
-    const value = { ...(row.value as Record<string, unknown>), years: "45+", craftsmen: "60+" };
-    await prisma.setting.update({ where: { key: "stats" }, data: { value } });
-  }
-  const faqs = await prisma.faq.findMany({ where: { answer: { contains: "our 18 craftsmen" } } });
-  for (const f of faqs)
-    await prisma.faq.update({
-      where: { id: f.id },
-      data: { answer: f.answer.replaceAll("our 18 craftsmen", "our 60+ craftsmen") },
-    });
-  await prisma.setting.create({ data: { key, value: { at: new Date().toISOString() } } });
-  console.log("[catalogue] Updated stats to 45+ years and 60+ craftsmen.");
-}
-
-async function main() {
-  await updateStats();
+async function importCatalogue() {
   const marker = await prisma.setting.findUnique({ where: { key: MARKER } });
   const done = (marker?.value as { version?: number } | null)?.version ?? 0;
   if (done >= data.version && !force) {
@@ -166,7 +155,7 @@ async function main() {
       prisma.productImage.createMany({
         data: Array.from({ length: p.photos }, (_, k) => ({
           productId: product.id,
-          storageKey: `/catalog/p${String(p.i).padStart(3, "0")}-${k + 1}.webp`,
+          storageKey: catalogueImageKey(p.i, k + 1),
           alt: k === 0 ? p.name : `${p.name}, photo ${k + 1}`,
           sortOrder: k,
         })),
@@ -220,6 +209,108 @@ async function main() {
     update: { value: { version: data.version, at: new Date().toISOString() } },
   });
   console.log(`[catalogue] Done: ${count} pieces.`);
+}
+
+const MEDIA_MARKER = "design.media";
+const MEDIA_VERSION = 2;
+const SOURCE_DIR = path.join(import.meta.dirname, "../tests/seed-images");
+
+async function syncDesignMedia() {
+  const marker = await prisma.setting.findUnique({ where: { key: MEDIA_MARKER } });
+  const done = (marker?.value as { version?: number } | null)?.version ?? 0;
+  if (done >= MEDIA_VERSION && !force) {
+    console.log(`[media] Already in storage (v${done}); skipping.`);
+    return;
+  }
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+    console.log("[media] No storage credentials; skipping upload.");
+    return;
+  }
+
+  const existing = new Set([
+    ...(await listFileNames(BUCKETS.media, "products")),
+    ...(await listFileNames(BUCKETS.media, "site")),
+  ]);
+  const upload = async (key: string, file: string) => {
+    if (existing.has(key)) return false;
+    await uploadFile(
+      BUCKETS.media,
+      key,
+      new Uint8Array(await readFile(path.join(SOURCE_DIR, file))),
+    );
+    existing.add(key);
+    return true;
+  };
+
+  const photos = data.products.flatMap((p) =>
+    Array.from({ length: p.photos }, (_, k) => ({
+      key: catalogueImageKey(p.i, k + 1),
+      file: catalogueSourceFile(p.i, k + 1),
+    })),
+  );
+  let uploaded = 0;
+  await pool(photos, 8, async (photo) => {
+    if (await upload(photo.key, photo.file)) uploaded++;
+    if (uploaded && uploaded % 200 === 0) console.log(`[media] ${uploaded} photos uploaded…`);
+  });
+  console.log(
+    `[media] Catalogue photos: ${uploaded} uploaded, ${photos.length - uploaded} already there.`,
+  );
+
+  const row = await prisma.setting.findUnique({ where: { key: "site.images" } });
+  const slots = { ...((row?.value as Record<string, string> | null) ?? {}) };
+  let filled = 0;
+  for (const [slot, { file, rev }] of Object.entries(DESIGN_SITE_MEDIA)) {
+    const key = siteMediaKey(slot, file, rev);
+    // Keep an admin's own upload; replace an empty slot or an older design file.
+    if (slots[slot] && (slots[slot] === key || !isDesignMediaKey(slot, slots[slot]))) continue;
+    await upload(key, file);
+    slots[slot] = key;
+    filled++;
+  }
+  await prisma.setting.upsert({
+    where: { key: "site.images" },
+    create: { key: "site.images", value: slots },
+    update: { value: slots },
+  });
+  console.log(`[media] Site images: ${filled} slots filled.`);
+
+  const moved = await prisma.$executeRaw`
+    UPDATE product_images
+    SET storage_key = 'products/lwc-' || substring(storage_key from 10)
+    WHERE storage_key LIKE '/catalog/%'`;
+  console.log(`[media] Product photo rows moved to storage keys: ${moved}.`);
+
+  await prisma.setting.upsert({
+    where: { key: MEDIA_MARKER },
+    create: { key: MEDIA_MARKER, value: { version: MEDIA_VERSION, at: new Date().toISOString() } },
+    update: { value: { version: MEDIA_VERSION, at: new Date().toISOString() } },
+  });
+}
+
+/** One-time: the client's updated figures (45+ years, 60+ craftsmen). Later admin edits stay. */
+async function updateStats() {
+  const key = "content.stats-2026-12";
+  if (await prisma.setting.findUnique({ where: { key } })) return;
+  const row = await prisma.setting.findUnique({ where: { key: "stats" } });
+  if (row) {
+    const value = { ...(row.value as Record<string, unknown>), years: "45+", craftsmen: "60+" };
+    await prisma.setting.update({ where: { key: "stats" }, data: { value } });
+  }
+  const faqs = await prisma.faq.findMany({ where: { answer: { contains: "our 18 craftsmen" } } });
+  for (const f of faqs)
+    await prisma.faq.update({
+      where: { id: f.id },
+      data: { answer: f.answer.replaceAll("our 18 craftsmen", "our 60+ craftsmen") },
+    });
+  await prisma.setting.create({ data: { key, value: { at: new Date().toISOString() } } });
+  console.log("[catalogue] Updated stats to 45+ years and 60+ craftsmen.");
+}
+
+async function main() {
+  await updateStats();
+  await importCatalogue();
+  await syncDesignMedia();
 }
 
 main()

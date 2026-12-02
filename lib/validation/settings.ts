@@ -44,7 +44,24 @@ export const SITE_IMAGE_SLOTS = {
   staffLogin: "Staff login · Logo",
   wholesaleLogin: "Wholesale login · Panel photo",
   newsletterPopup: "Home · Newsletter pop-up photo",
+  headerLogo: "Header · Logo",
+  footerLogo: "Footer · Logo",
+  heroPillarLeft: "Home hero · Left pillar",
+  heroPillarRight: "Home hero · Right pillar",
+  heroBeam: "Home hero · Top beam",
+  heroCrest: "Home hero · Crest carving",
+  heroVideo: "Home hero · Video",
+  heroPoster: "Home hero · Video still",
+  homeCraft: "Home · Craft photo",
+  homeFaq: "Home · FAQ photo",
+  homeInstagram1: "Home · Instagram tile 1",
+  homeInstagram2: "Home · Instagram tile 2",
+  homeInstagram3: "Home · Instagram tile 3",
+  homeReel1: "Home · Reel video 1",
+  homeReel2: "Home · Reel video 2",
 } as const;
+
+export const SITE_VIDEO_SLOTS: readonly string[] = ["heroVideo", "homeReel1", "homeReel2"];
 
 export type SiteImageSlot = keyof typeof SITE_IMAGE_SLOTS;
 

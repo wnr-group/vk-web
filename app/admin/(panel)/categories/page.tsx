@@ -38,7 +38,7 @@ export default async function CategoriesPage() {
                       {c.isActive ? "Active" : "Hidden"}
                     </Chip>
                     <span className="font-sans text-sm font-normal text-muted">
-                      {c.productCount} products
+                      {c.productCount} {c.productCount === 1 ? "product" : "products"}
                     </span>
                   </h2>
                   <div className="flex gap-1">

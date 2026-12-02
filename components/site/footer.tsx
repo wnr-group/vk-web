@@ -7,20 +7,31 @@ import { WhatsAppFab } from "./whatsapp-fab";
 const kicker = "mb-1.5 text-[11.2px] font-medium tracking-[.38em] text-gold uppercase";
 const linkClass = "text-cream/78 no-underline transition-colors duration-250 hover:text-gold-light";
 
-export function SiteFooter({ contact }: { contact: Contact; social?: Social }) {
+export function SiteFooter({
+  contact,
+  logo,
+}: {
+  contact: Contact;
+  social?: Social;
+  logo: string | null;
+}) {
   return (
     <footer className="bg-footer pt-16 pb-8 text-sm text-cream">
       <div className="mx-auto max-w-[1272px] px-4 sm:px-6">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           <div className="flex flex-col gap-[18px]">
             <Link href="/" aria-label={`${site.brand} — home`} className="w-fit">
-              <Image
-                src={logos.dark.src}
-                alt={site.brand}
-                width={logos.dark.width}
-                height={logos.dark.height}
-                className="block h-auto w-[150px]"
-              />
+              {logo ? (
+                <Image
+                  src={logo}
+                  alt={site.brand}
+                  width={logos.dark.width}
+                  height={logos.dark.height}
+                  className="block h-auto w-[150px]"
+                />
+              ) : (
+                <span className="font-serif text-2xl text-cream">{site.brand}</span>
+              )}
             </Link>
             <p className="max-w-[280px] leading-[1.7] text-cream/60">
               Heirloom wood carvings, shaped slowly by hand.

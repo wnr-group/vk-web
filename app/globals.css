@@ -424,7 +424,7 @@
 /* Carved beam across the top of the hero, with a gold rule along its lower edge. */
 .hero-beam {
   background:
-    url(/home/beam.webp) repeat-x 0 4px / auto calc(100% - 14px),
+    var(--hero-beam, none) repeat-x 0 4px / auto calc(100% - 14px),
     linear-gradient(180deg, #341c14, #24130d);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5);
 }

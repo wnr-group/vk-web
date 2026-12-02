@@ -8,10 +8,10 @@ import { HeaderShell } from "./header-shell";
 import { MobileMenu } from "./mobile-menu";
 
 /** Frosted cream header from the v4 design: logo, five links, wholesale, cart and Track order. */
-export function SiteHeader({ contact }: { contact: Contact }) {
+export function SiteHeader({ contact, logo }: { contact: Contact; logo: string | null }) {
   return (
     <HeaderShell>
-      <BrandLogo />
+      <BrandLogo src={logo} />
       <DesktopNav />
       <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-[22px]">
         <Link

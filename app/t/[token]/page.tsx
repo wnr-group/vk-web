@@ -35,26 +35,38 @@ export const metadata: Metadata = {
 export default function TrackingPage({ params }: PageProps<"/t/[token]">) {
   return (
     <div className="flex min-h-dvh flex-col bg-cream">
-      <Suspense fallback={<Shell />}>
+      <Suspense fallback={<Shell logoUrl={null} />}>
         <Tracking params={params} />
       </Suspense>
     </div>
   );
 }
 
-function Shell({ children, badge = true }: { children?: ReactNode; badge?: boolean }) {
+function Shell({
+  logoUrl,
+  children,
+  badge = true,
+}: {
+  logoUrl: string | null;
+  children?: ReactNode;
+  badge?: boolean;
+}) {
   return (
     <>
       <header className="bg-espresso">
         <div className="mx-auto flex w-full max-w-[560px] items-center justify-between px-4 py-3.5">
-          <Image
-            src={logos.dark.src}
-            alt={site.brand}
-            width={logos.dark.width}
-            height={logos.dark.height}
-            className="block h-[52px] w-auto"
-            preload
-          />
+          {logoUrl ? (
+            <Image
+              src={logoUrl}
+              alt={site.brand}
+              width={logos.dark.width}
+              height={logos.dark.height}
+              className="block h-[52px] w-auto"
+              preload
+            />
+          ) : (
+            <span className="h-[52px]" />
+          )}
           {badge && (
             <span className="flex items-center gap-1.5 text-xs font-semibold text-on-dark">
               <Icon name="lock" size="s" />
@@ -75,12 +87,12 @@ function Shell({ children, badge = true }: { children?: ReactNode; badge?: boole
 
 async function Tracking({ params }: { params: PageProps<"/t/[token]">["params"] }) {
   const { token } = await params;
-  const [{ contact }, staff] = await Promise.all([getSiteSettings(), getCurrentStaff()]);
+  const [{ contact, images }, staff] = await Promise.all([getSiteSettings(), getCurrentStaff()]);
   const order = isTrackingTokenShape(token) ? await getTrackingView(token, !staff) : null;
 
   if (!order) {
     return (
-      <Shell badge={false}>
+      <Shell logoUrl={images.footerLogo} badge={false}>
         <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col items-center gap-4 px-6 py-12 text-center">
           <span className="flex size-[72px] items-center justify-center rounded-full bg-[#EFE6D8] text-[#5C4A3A]">
             <Icon name="linkOff" className="size-[34px]" />
@@ -149,7 +161,7 @@ async function Tracking({ params }: { params: PageProps<"/t/[token]">["params"] 
   ).filter(([, v]) => v);
 
   return (
-    <Shell>
+    <Shell logoUrl={images.footerLogo}>
       <main className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 pt-5 pb-32">
         <div className="flex flex-col gap-1">
           <span className="text-[13px] text-muted">Hello {order.contactName.split(" ")[0]},</span>

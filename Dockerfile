@@ -21,6 +21,7 @@ CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0", "--port", "3000"]
 FROM deps AS builder
 ARG DATABASE_URL
 ARG SUPABASE_URL
+ARG NEXT_PUBLIC_MEDIA_BASE_URL
 COPY . .
 ENV NODE_ENV=production
 RUN npm run build
