@@ -6,13 +6,21 @@ export type PaymentProviderName = "RAZORPAY" | "SIMULATOR";
 export class PaymentSetupError extends Error {}
 
 export function activeProvider(): PaymentProviderName | null {
-  if (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET) return "RAZORPAY";
+  if (process.env.RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_SECRET) {
+    const { RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET } = process.env;
+    return RAZORPAY_KEY_ID && RAZORPAY_KEY_SECRET && RAZORPAY_WEBHOOK_SECRET ? "RAZORPAY" : null;
+  }
   if (simulatorAllowed()) return "SIMULATOR";
   return null;
 }
 
 export function simulatorAllowed() {
-  return process.env.PAYMENTS_SIMULATOR === "true" && process.env.VERCEL_ENV !== "production";
+  return (
+    process.env.PAYMENTS_SIMULATOR === "true" &&
+    process.env.VERCEL_ENV !== "production" &&
+    Boolean(process.env.PAYMENTS_SIMULATOR_SECRET) &&
+    process.env.PAYMENTS_SIMULATOR_SECRET !== process.env.RAZORPAY_WEBHOOK_SECRET
+  );
 }
 
 export function paymentSecret(provider: PaymentProviderName) {
@@ -21,7 +29,8 @@ export function paymentSecret(provider: PaymentProviderName) {
     if (!secret) throw new PaymentSetupError("Razorpay is not configured.");
     return secret;
   }
-  return process.env.PAYMENTS_SIMULATOR_SECRET || "simulator-local-secret";
+  if (!simulatorAllowed()) throw new PaymentSetupError("Test payments are disabled.");
+  return process.env.PAYMENTS_SIMULATOR_SECRET!;
 }
 
 export function webhookSecret(provider: PaymentProviderName) {
@@ -45,7 +54,7 @@ export async function createProviderOrder(
   const res = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ amount, currency: "INR", receipt, payment_capture: 1 }),
+    body: JSON.stringify({ amount, currency: "INR", receipt }),
     cache: "no-store",
   });
   if (!res.ok)

@@ -579,6 +579,7 @@ model OrderItem {
   productName String       @map("product_name")
   productSlug String?      @map("product_slug")
   quantity    Int          @default(1)
+  stockReserved Boolean      @default(false) @map("stock_reserved")
   unitPrice   Int?         @map("unit_price")
   polish      Boolean?
   polishPrice Int?         @map("polish_price")

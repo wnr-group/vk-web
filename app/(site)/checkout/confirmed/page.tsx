@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PendingPayment } from "@/components/shop/pending-payment";
 import { ClearCart } from "@/components/shop/clear-cart";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -44,7 +45,9 @@ async function Confirmed({
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) notFound();
   const [order, shop] = await Promise.all([getConfirmedOrder(token), getShopSettings()]);
   if (!order) notFound();
-  if (order.paymentStatus === "PENDING") redirect(`/checkout/pay/${token}`);
+  const awaitingLateCapture = order.paymentStatus === "FAILED" && order.payments.some((p) => p.signature);
+  if (order.paymentStatus === "PENDING" || awaitingLateCapture)
+    return <PendingPayment orderNo={order.orderNo} />;
   if (order.paymentStatus !== "PAID" && order.paymentStatus !== "REFUNDED")
     redirect("/checkout?failed=1");
 

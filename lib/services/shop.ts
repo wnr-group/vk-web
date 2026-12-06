@@ -11,6 +11,7 @@ import {
   paymentSecret,
   PaymentSetupError,
   simulatedPaymentId,
+  type PaymentProviderName,
   simulatorAllowed,
 } from "@/lib/payments/provider";
 import { hmacHex, verifyPaymentSignature } from "@/lib/payments/signature";
@@ -135,7 +136,7 @@ export async function releaseExpiredHolds() {
 
 export async function restock(tx: Prisma.TransactionClient, orderId: string) {
   const items = await tx.orderItem.findMany({
-    where: { orderId, category: "FURNISHED", productId: { not: null } },
+    where: { orderId, stockReserved: true, productId: { not: null } },
     select: { productId: true, quantity: true },
   });
   for (const item of items) {
@@ -144,6 +145,11 @@ export async function restock(tx: Prisma.TransactionClient, orderId: string) {
       data: { stock: { increment: item.quantity } },
     });
   }
+  await tx.orderItem.updateMany({
+    where: { orderId, stockReserved: true },
+    data: { stockReserved: false },
+  });
+  return items.length > 0;
 }
 
 export async function failCheckout(orderId: string, reason: string) {
@@ -277,6 +283,7 @@ export async function startCheckout(lines: CartLine[], input: CheckoutInput) {
             productName: l.name,
             productSlug: l.slug,
             quantity: l.qty,
+            stockReserved: l.channel === "FURNISHED" && l.maxQty !== null,
             unitPrice: l.unitPrice,
             polish: l.channel === "SEMI_FURNISHED" ? l.polish : null,
             polishPrice: l.channel === "SEMI_FURNISHED" ? l.polishPrice : null,
@@ -339,6 +346,7 @@ export async function getCheckoutForPayment(token: string) {
   const link = await prisma.trackingLink.findUnique({
     where: { token },
     select: {
+      isActive: true,
       order: {
         select: {
           id: true,
@@ -349,12 +357,12 @@ export async function getCheckoutForPayment(token: string) {
           contactEmail: true,
           paymentStatus: true,
           holdExpiresAt: true,
-          payments: { where: { status: "CREATED" }, orderBy: { createdAt: "desc" }, take: 1 },
+          payments: { orderBy: { createdAt: "desc" }, take: 1 },
         },
       },
     },
   });
-  if (!link?.order) return null;
+  if (!link?.isActive) return null;
   const left = link.order.holdExpiresAt
     ? Math.floor((link.order.holdExpiresAt.getTime() - Date.now()) / 1000)
     : 0;
@@ -372,36 +380,49 @@ type PaidInput = {
 function findPayment(providerOrderId: string) {
   return prisma.payment.findUnique({
     where: { providerOrderId },
-    include: { order: { select: { id: true, paymentStatus: true } } },
   });
 }
 
-export async function markPaid(input: PaidInput & { signature: string }, origin: string) {
+// Checkout authenticates the customer's return. Only the captured webhook settles Razorpay.
+export async function recordCheckoutReturn(
+  orderId: string,
+  input: { providerOrderId: string; paymentId: string; signature: string },
+) {
   const payment = await findPayment(input.providerOrderId);
-  if (!payment) throw new OrderActionError("Unknown payment.");
-  if (payment.provider === "SIMULATOR" && !simulatorAllowed())
-    throw new OrderActionError("Test payments are switched off.");
-  if (
-    !verifyPaymentSignature(
-      paymentSecret(payment.provider),
-      input.providerOrderId,
-      input.paymentId,
-      input.signature,
-    )
-  )
+  if (!payment || payment.provider !== "RAZORPAY" || payment.orderId !== orderId)
+    throw new OrderActionError("This payment does not match the order.");
+  if (!verifyPaymentSignature(
+    paymentSecret("RAZORPAY"),
+    payment.providerOrderId,
+    input.paymentId,
+    input.signature,
+  ))
     throw new OrderActionError("Payment signature did not match.");
-  return applyPaid(payment, input, origin);
+  await prisma.payment.updateMany({
+    where: { id: payment.id, status: { in: ["CREATED", "FAILED"] } },
+    data: { signature: input.signature, providerPaymentId: input.paymentId },
+  });
 }
 
-export async function markPaidFromWebhook(input: Omit<PaidInput, "signature">, origin: string) {
+export async function markPaidFromWebhook(
+  provider: PaymentProviderName,
+  input: Omit<PaidInput, "signature"> & { amount: number; currency: string; status: string },
+  origin: string,
+) {
   const payment = await findPayment(input.providerOrderId);
-  if (!payment || (payment.provider === "SIMULATOR" && !simulatorAllowed())) return null;
+  if (!payment || payment.provider !== provider) return null;
+  if (input.amount !== payment.amount || input.currency !== "INR" || input.status !== "captured")
+    throw new OrderActionError("Capture details do not match the payment.");
   return applyPaid(payment, { ...input, signature: null }, origin);
 }
 
-export async function recordPaymentFailure(providerOrderId: string, reason: string) {
+export async function recordPaymentFailure(
+  provider: PaymentProviderName,
+  providerOrderId: string,
+  reason: string,
+) {
   await prisma.payment.updateMany({
-    where: { providerOrderId, status: "CREATED" },
+    where: { provider, providerOrderId, status: "CREATED" },
     data: { failureReason: reason.slice(0, 300) },
   });
 }
@@ -420,13 +441,18 @@ async function reserveAgain(tx: Prisma.TransactionClient, orderId: string) {
   for (const i of items) needed.set(i.productId!, (needed.get(i.productId!) ?? 0) + i.quantity);
   for (const [id, qty] of needed) {
     const left = stock.get(id);
-    if (left !== null && left !== undefined && left < qty) return false;
+    if (left === undefined || (left !== null && left < qty)) return false;
   }
   for (const [id, qty] of needed)
     await tx.product.updateMany({
       where: { id, stock: { not: null } },
       data: { stock: { decrement: qty } },
     });
+  const reservedIds = rows.filter((row) => row.stock !== null).map((row) => row.id);
+  await tx.orderItem.updateMany({
+    where: { orderId, category: "FURNISHED", productId: { in: reservedIds } },
+    data: { stockReserved: true },
+  });
   return true;
 }
 
@@ -445,7 +471,8 @@ async function applyPaid(
       data: {
         status: "PAID",
         providerPaymentId: paymentId,
-        signature,
+        signature: signature ?? undefined,
+        failureReason: null,
         method: method ?? payment.method,
         raw,
       },
@@ -583,15 +610,17 @@ export async function simulatePayment(
   outcome: "pay" | "fail",
   origin: string,
 ) {
-  const payment = await prisma.payment.findUnique({ where: { providerOrderId } });
-  if (!payment || payment.provider !== "SIMULATOR") throw new OrderActionError("Unknown payment.");
+  const payment = await findPayment(providerOrderId);
+  if (!simulatorAllowed() || !payment || payment.provider !== "SIMULATOR")
+    throw new OrderActionError("Unknown payment.");
   if (outcome === "fail") {
     await failCheckout(payment.orderId, "Payment declined");
     return null;
   }
   const paymentId = simulatedPaymentId();
   const signature = hmacHex(paymentSecret("SIMULATOR"), `${providerOrderId}|${paymentId}`);
-  await markPaid(
+  await applyPaid(
+    payment,
     { providerOrderId, paymentId, signature, method: payment.method ?? "upi" },
     origin,
   );
@@ -609,6 +638,7 @@ export async function markRefunded(
   });
   if (!payment) throw new OrderActionError("There is no paid online payment on this order.");
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
     const changed = await tx.payment.updateMany({
       where: { id: payment.id, status: "PAID" },
       data: { status: "REFUNDED", refundNote: note },
@@ -618,8 +648,7 @@ export async function markRefunded(
       where: { id: orderId },
       select: { status: true },
     });
-    const restocked = !["SHIPPED", "DELIVERED"].includes(order.status);
-    if (restocked) await restock(tx, orderId);
+    const restocked = !["SHIPPED", "DELIVERED"].includes(order.status) && (await restock(tx, orderId));
     await tx.order.update({ where: { id: orderId }, data: { paymentStatus: "REFUNDED" } });
     await tx.orderEvent.create({
       data: eventData(
@@ -665,7 +694,6 @@ export async function getConfirmedOrder(token: string) {
             },
           },
           payments: {
-            where: { status: { in: ["PAID", "REFUNDED"] } },
             orderBy: { createdAt: "desc" },
             take: 1,
           },

@@ -118,7 +118,7 @@ test("webhooks: unknown orders are ignored, bad bodies and signatures rejected",
   const sign = (body: string) => createHmac("sha256", SIMULATOR_SECRET).update(body).digest("hex");
   const unknown = JSON.stringify({
     event: "payment.captured",
-    payload: { payment: { entity: { id: "pay_x", order_id: "order_does_not_exist" } } },
+    payload: { payment: { entity: { id: "pay_x", order_id: "order_does_not_exist", amount: 100, currency: "INR", status: "captured" } } },
   });
   const res = await client.request.post("/api/webhooks/razorpay", {
     data: unknown,
@@ -240,6 +240,8 @@ test("VK cancelling an unpaid checkout releases the stock and the customer can n
     "",
   );
 
+  const amountLabel = await shopper.getByRole("heading", { name: /^₹/ }).textContent();
+  const amount = Math.round(Number(amountLabel!.replace(/[^0-9.]/g, "")) * 100);
   const probe = await actor(DESKTOP);
   await open(probe, product);
   await expect(probe.getByText(`In stock: ${before - 1}`)).toBeVisible();
@@ -258,6 +260,27 @@ test("VK cancelling an unpaid checkout releases the stock and the customer can n
   await expect(probe.getByText(`In stock: ${before}`)).toBeVisible();
   await shopper.getByRole("button", { name: /^Pay ₹/ }).click();
   await expect(shopper).toHaveURL(/\/checkout\?failed=1$/);
+
+  // A late capture after staff cancellation has no remaining stock reservation.
+  const gatewayOrder = await admin.locator("dt", { hasText: "Gateway order" }).locator("xpath=following-sibling::dd[1]").innerText();
+  const body = JSON.stringify({
+    event: "payment.captured",
+    payload: { payment: { entity: {
+      id: `sim_late_${orderNo}`, order_id: gatewayOrder, amount, currency: "INR", status: "captured",
+    } } },
+  });
+  const late = await shopper.request.post("/api/webhooks/razorpay", {
+    data: body,
+    headers: { "content-type": "application/json", "x-razorpay-signature": createHmac("sha256", SIMULATOR_SECRET).update(body).digest("hex") },
+  });
+  expect(await late.json()).toMatchObject({ ok: true, known: true, alreadyPaid: false });
+  await open(admin, `/admin/orders/${orderNo}`);
+  await admin.getByRole("button", { name: "Mark refunded" }).click();
+  await admin.getByLabel("Refund note").fill("Late capture refunded at the gateway.");
+  await admin.getByRole("button", { name: "Confirm refund" }).click();
+  await expect(admin.getByText("Refunded", { exact: true }).first()).toBeVisible();
+  await open(probe, product);
+  await expect(probe.getByText(`In stock: ${before}`)).toBeVisible();
 });
 
 test("wholesale draft prices stay hidden and Quoted needs a sent quote", async ({ actor }) => {

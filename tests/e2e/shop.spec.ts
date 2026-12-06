@@ -70,6 +70,8 @@ test("customer buys Furnished + Semi-Furnished online: fail, retry, pay, invoice
   await open(customer, "/checkout?failed=1");
   await (await payButton(customer)).click();
   await expect(customer).toHaveURL(/\/checkout\/pay\//);
+  const amountLabel = await customer.getByRole("heading", { name: /^₹/ }).textContent();
+  const amount = Math.round(Number(amountLabel!.replace(/[^0-9.]/g, "")) * 100);
   await customer.getByRole("button", { name: /^Pay ₹/ }).click();
   await expect(customer).toHaveURL(/\/checkout\/confirmed\?o=/);
   await expect(
@@ -109,7 +111,7 @@ test("customer buys Furnished + Semi-Furnished online: fail, retry, pay, invoice
 
   const body = JSON.stringify({
     event: "payment.captured",
-    payload: { payment: { entity: { id: paymentId, order_id: providerOrderId, method: "upi" } } },
+    payload: { payment: { entity: { id: paymentId, order_id: providerOrderId, method: "upi", amount, currency: "INR", status: "captured" } } },
   });
   const replay = await customer.request.post("/api/webhooks/razorpay", {
     data: body,

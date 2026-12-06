@@ -9,7 +9,7 @@ import { OrderActionError } from "@/lib/services/order-shared";
 import {
   failCheckout,
   getCheckoutForPayment,
-  markPaid,
+  recordCheckoutReturn,
   simulatePayment,
   startCheckout,
 } from "@/lib/services/shop";
@@ -92,18 +92,13 @@ export async function verifyRazorpayAction(
   result: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string },
 ) {
   const order = await getCheckoutForPayment(token);
-  const payment = order?.payments[0];
-  if (!order || (payment && payment.providerOrderId !== result.razorpay_order_id))
-    return { ok: false as const, message: "This payment does not match the order." };
+  if (!order) return { ok: false as const, message: "This payment does not match the order." };
   try {
-    await markPaid(
-      {
-        providerOrderId: result.razorpay_order_id,
-        paymentId: result.razorpay_payment_id,
-        signature: result.razorpay_signature,
-      },
-      await siteOrigin(),
-    );
+    await recordCheckoutReturn(order.id, {
+      providerOrderId: result.razorpay_order_id,
+      paymentId: result.razorpay_payment_id,
+      signature: result.razorpay_signature,
+    });
   } catch (error) {
     if (error instanceof OrderActionError) return { ok: false as const, message: error.message };
     throw error;

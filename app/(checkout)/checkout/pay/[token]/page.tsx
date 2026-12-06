@@ -32,6 +32,7 @@ async function PayView({ params }: { params: PageProps<"/checkout/pay/[token]">[
   if (!order) notFound();
   if (order.paymentStatus === "PAID") redirect(`/checkout/confirmed?o=${token}`);
   const payment = order.payments[0];
+  if (payment?.signature) redirect(`/checkout/confirmed?o=${token}`);
   if (order.paymentStatus !== "PENDING" || !payment || order.holdSecondsLeft === 0)
     redirect("/checkout?failed=1");
 
