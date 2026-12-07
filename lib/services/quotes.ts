@@ -5,7 +5,7 @@ import { quoteRequestCopy, quoteRequestToVk, quoteSentToBuyer } from "@/lib/emai
 import { formatRupeesExact } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import { newTrackingToken } from "@/lib/token";
-import type { QuotePricesInput, QuoteSubmitInput } from "@/lib/validation/wholesale";
+import { quotePricesSchema, type QuotePricesInput, type QuoteSubmitInput } from "@/lib/validation/wholesale";
 import { quoteSummary } from "@/lib/wholesale";
 import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
@@ -339,6 +339,7 @@ export async function listMyQuotes(buyerId: string) {
 export async function getMyQuote(buyerId: string, quoteNo: string) {
   const quote = await prisma.quoteRequest.findFirst({
     where: { buyerId, quoteNo, status: { not: "DRAFT" } },
+    omit: { priceDraft: true },
     include: quoteDetailInclude,
   });
   return quote ? { ...quote, items: mapItems(quote.items) } : null;
@@ -360,7 +361,10 @@ function rangeStart(range?: QuoteListFilters["range"]) {
   return start;
 }
 
-export async function listQuotes({ q, status, range }: QuoteListFilters) {
+export async function listQuotes(
+  { q, status, range }: QuoteListFilters,
+  scope: "list" | "export" = "list",
+) {
   const since = rangeStart(range);
   const base: Prisma.QuoteRequestWhereInput = {
     status: { not: "DRAFT" },
@@ -385,7 +389,7 @@ export async function listQuotes({ q, status, range }: QuoteListFilters) {
         buyer: { select: { businessName: true, cityState: true } },
         items: { orderBy: { sortOrder: "asc" }, select: { productName: true, quantity: true } },
       },
-      take: 200,
+      take: scope === "list" ? 200 : undefined,
     }),
     prisma.quoteRequest.groupBy({ by: ["status"], where: base, _count: true }),
     countNewQuotes(),
@@ -415,7 +419,7 @@ export function countNewQuotes() {
   return prisma.quoteRequest.count({ where: { status: "NEW" } });
 }
 
-export async function getQuote(quoteNo: string) {
+export async function getQuote(quoteNo: string, view: "published" | "editor" = "published") {
   const quote = await prisma.quoteRequest.findFirst({
     where: { quoteNo, status: { not: "DRAFT" } },
     include: {
@@ -431,7 +435,21 @@ export async function getQuote(quoteNo: string) {
     select: { quoteNo: true, status: true, sentAt: true, createdAt: true },
     take: 8,
   });
-  return { ...quote, items: mapItems(quote.items), past };
+  const draft = view === "editor" && !quote.order && quote.priceDraft
+    ? quotePricesSchema.parse(quote.priceDraft)
+    : null;
+  const draftPrices = new Map(draft?.prices.map((p) => [p.itemId, p.unitPrice]));
+  const items = mapItems(quote.items).map((item) => {
+    if (!draftPrices.has(item.id)) return item;
+    const unitPrice = draftPrices.get(item.id) ?? null;
+    return { ...item, unitPrice, lineTotal: unitPrice == null ? null : unitPrice * item.quantity };
+  });
+  return {
+    ...quote,
+    ...(draft && { adminNote: draft.note, validUntil: draft.validUntil, sendVia: draft.sendVia }),
+    items,
+    past,
+  };
 }
 
 export async function saveQuotePrices(
@@ -474,28 +492,40 @@ export async function saveQuotePrices(
   const now = new Date();
 
   await prisma.$transaction(async (tx) => {
-    for (const item of priced)
-      await tx.quoteItem.update({
-        where: { id: item.id },
-        data: { unitPrice: item.unitPrice, lineTotal: item.lineTotal },
-      });
-    await tx.quoteRequest.update({
-      where: { id: quote.id },
-      data: {
-        adminNote: input.note,
-        validUntil: input.validUntil,
-        sendVia: input.sendVia,
-        total,
-        ...(send
-          ? {
+    const revising = !send && quote.pricesSentAt !== null;
+    const updated = await tx.quoteRequest.updateMany({
+      where: { id: quote.id, updatedAt: quote.updatedAt, order: null },
+      data: revising
+        ? {
+            priceDraft: {
+              prices: priced.map((i) => ({ itemId: i.id, unitPrice: i.unitPrice })),
+              note: input.note ?? "",
+              validUntil: input.validUntil?.toISOString().slice(0, 10) ?? "",
+              sendVia: input.sendVia,
+            },
+          }
+        : {
+            priceDraft: Prisma.DbNull,
+            adminNote: input.note,
+            validUntil: input.validUntil,
+            sendVia: input.sendVia,
+            total,
+            ...(send && {
               status: quote.status === "NEW" ? "QUOTED" : quote.status,
               quotedAt: now,
               pricesSentAt: now,
               quotedById: actorId,
-            }
-          : {}),
-      },
+            }),
+          },
     });
+    if (!updated.count) throw new QuoteError("The quote changed. Reload it before saving.");
+    if (!revising) {
+      for (const item of priced)
+        await tx.quoteItem.update({
+          where: { id: item.id },
+          data: { unitPrice: item.unitPrice, lineTotal: item.lineTotal },
+        });
+    }
     await recordAudit(
       {
         actorType: "STAFF",
@@ -597,6 +627,15 @@ export async function convertQuoteToOrder(quoteNo: string, actor: { id: string; 
 
   try {
     return await prisma.$transaction(async (tx) => {
+      const claimed = await tx.quoteRequest.updateMany({
+        where: { id: quote.id, status: "WON", updatedAt: quote.updatedAt, order: null },
+        data: { updatedAt: new Date() },
+      });
+      if (!claimed.count) {
+        const existing = await tx.order.findUnique({ where: { quoteRequestId: quote.id } });
+        if (existing) return existing.orderNo;
+        throw new QuoteError("The quote changed. Reload it before converting.");
+      }
       const orderNo = await nextNumber(tx, "wholesaleOrder");
       const customer = await upsertCustomer(
         tx,

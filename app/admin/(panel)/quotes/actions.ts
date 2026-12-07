@@ -59,7 +59,7 @@ export async function saveQuoteAction(
       { sent: send, email },
       send
         ? `Quote sent to ${email}${parsed.data.sendVia === "EMAIL_WHATSAPP" ? " and WhatsApp" : ""}. The buyer sees it under “My quote requests”.`
-        : "Draft saved. The buyer doesn't see prices until you send the quote.",
+        : "Draft saved. The buyer sees these changes when you send the quote.",
     );
   } catch (error) {
     if (error instanceof NotAuthorisedError || error instanceof QuoteError)

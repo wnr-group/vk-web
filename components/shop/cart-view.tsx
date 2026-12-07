@@ -8,7 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { Icon } from "@/components/ui/icons";
 import { Divider, PhotoPlaceholder } from "@/components/ui/primitives";
 import { formatRupees } from "@/lib/format";
-import { CHANNEL_PATHS } from "@/lib/shop";
+import { CHANNEL_PATHS, MAX_CART_LINES } from "@/lib/shop";
 import { cartCount, removeLine, setLinePolish, setLineQty } from "./cart-store";
 import { QuantityStepper } from "./quantity";
 import { usePricedCart } from "./use-priced-cart";
@@ -42,11 +42,15 @@ function CartLineCard({ row }: { row: Row }) {
         <Chip tone={semi ? "gold" : "ok"} className="self-start">
           {semi ? "Semi-Furnished" : "Furnished"}
         </Chip>
-        <Link href={href} className="text-[17px] font-semibold text-espresso no-underline">
-          {row.name}
-        </Link>
+        {row.slug ? (
+          <Link href={href} className="text-[17px] font-semibold text-espresso no-underline">
+            {row.name}
+          </Link>
+        ) : (
+          <strong>{row.name}</strong>
+        )}
         {row.spec && <span className="text-sm text-muted">{row.spec}</span>}
-        {semi && (
+        {semi && row.slug && (
           <span className="flex flex-wrap items-center gap-2 text-sm">
             <strong>Polishing:</strong>
             {row.polish ? `Yes (+ ${formatRupees(row.polishPrice)} each)` : "No — unpolished"}
@@ -81,7 +85,7 @@ function CartLineCard({ row }: { row: Row }) {
         <span className="font-serif text-xl font-bold text-wood">
           {row.problem ? "—" : formatRupees(row.lineTotal)}
         </span>
-        <span className="text-xs text-muted">{unitLabel(row)}</span>
+        {!row.problem && <span className="text-xs text-muted">{unitLabel(row)}</span>}
       </div>
     </article>
   );
@@ -162,7 +166,9 @@ export function CartView() {
             <span className="text-xs text-muted">Prices include GST.</span>
             {cart.hasProblems && (
               <p role="alert" className="text-sm text-danger">
-                Update or remove the items marked in red to continue.
+                {cart.lines.length > MAX_CART_LINES
+                  ? `Remove an item to meet the ${MAX_CART_LINES}-item cart limit.`
+                  : "Update or remove the items marked in red to continue."}
               </p>
             )}
             {cart.hasProblems || cart.count === 0 ? (

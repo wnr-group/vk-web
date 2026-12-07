@@ -46,7 +46,7 @@ export type SendEmailInput = {
 
 export const NO_ADMIN_RECIPIENT = "VK admin (no address set)";
 
-export async function sendEmail({ to, email, template, related }: SendEmailInput) {
+export async function sendEmail({ to, email, template, related }: SendEmailInput): Promise<boolean> {
   if (Array.isArray(to)) {
     if (to.length === 0) {
       await prisma.notificationLog.create({
@@ -63,12 +63,14 @@ export async function sendEmail({ to, email, template, related }: SendEmailInput
           bodyText: email.text,
         },
       });
-      return;
+      return false;
     }
-    await Promise.all(to.map((address) => sendEmail({ to: address, email, template, related })));
-    return;
+    const results = await Promise.all(
+      to.map((address) => sendEmail({ to: address, email, template, related })),
+    );
+    return results.every(Boolean);
   }
-  if (!to) return;
+  if (!to) return false;
   const base = {
     channel: "EMAIL" as const,
     to,
@@ -88,7 +90,7 @@ export async function sendEmail({ to, email, template, related }: SendEmailInput
         bodyText: email.text,
       },
     });
-    return;
+    return false;
   }
   try {
     await transport.sendMail({
@@ -98,7 +100,6 @@ export async function sendEmail({ to, email, template, related }: SendEmailInput
       html: email.html,
       text: email.text,
     });
-    await prisma.notificationLog.create({ data: { ...base, status: "SENT" } });
   } catch (error) {
     await prisma.notificationLog.create({
       data: {
@@ -109,7 +110,10 @@ export async function sendEmail({ to, email, template, related }: SendEmailInput
         bodyText: email.text,
       },
     });
+    return false;
   }
+  await prisma.notificationLog.create({ data: { ...base, status: "SENT" } });
+  return true;
 }
 
 export async function resendNotification(id: string) {
@@ -121,13 +125,15 @@ export async function resendNotification(id: string) {
       ok: false as const,
       message: "This email can't be re-sent — its content wasn't kept.",
     };
-  await sendEmail({
+  const sent = await sendEmail({
     to: log.to === NO_ADMIN_RECIPIENT ? await adminNotifyEmails() : log.to,
     email: { subject: log.subject, html: log.bodyHtml, text: log.bodyText ?? "" },
     template: log.template,
     related:
       log.relatedType && log.relatedId ? { type: log.relatedType, id: log.relatedId } : undefined,
   });
+  if (!sent)
+    return { ok: false as const, message: "Email retry failed or was skipped. Check the notification log." };
   await prisma.notificationLog.update({ where: { id }, data: { resentAt: new Date() } });
   return { ok: true as const };
 }

@@ -107,11 +107,19 @@ export const OPEN_STATUSES: OrderStatus[] = [
 
 export type TransitionCheck = { ok: true } | { ok: false; reason: string };
 
-export function checkStatusChange(from: OrderStatus, to: OrderStatus): TransitionCheck {
+export function checkStatusChange(
+  from: OrderStatus,
+  to: OrderStatus,
+  paymentStatus: PaymentStatus = "NOT_ONLINE",
+): TransitionCheck {
   if (from === to) return { ok: false, reason: `The order is already ${ORDER_STATUS_LABELS[to]}.` };
   if (from === "CANCELLED")
     return { ok: false, reason: "This order is cancelled. Reopen it first." };
   if (to === "CANCELLED") return { ok: false, reason: "Use “Cancel order” and give a reason." };
+  if (paymentStatus === "PENDING")
+    return { ok: false, reason: "Wait for payment before changing this order’s status." };
+  if (paymentStatus === "REFUNDED" && (OPEN_STATUSES.includes(from) || OPEN_STATUSES.includes(to)))
+    return { ok: false, reason: "This order was refunded. Its items cannot enter fulfillment." };
   if (from === "DELIVERED" && to !== "SHIPPED")
     return { ok: false, reason: "This order is delivered. It can only be moved back to Shipped." };
   return { ok: true };

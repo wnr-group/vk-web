@@ -35,7 +35,7 @@ export async function generateMetadata({
 export default async function QuoteDetailPage({ params }: PageProps<"/admin/quotes/[quoteNo]">) {
   await requireAdminPage();
   const { quoteNo } = await params;
-  const quote = await getQuote(quoteNo);
+  const quote = await getQuote(quoteNo, "editor");
   if (!quote) notFound();
   const received = quote.sentAt ?? quote.createdAt;
 

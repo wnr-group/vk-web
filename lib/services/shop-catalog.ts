@@ -14,11 +14,15 @@ export const SHOP_SORTS = {
 } as const;
 export type ShopSort = keyof typeof SHOP_SORTS;
 
+export const visibleShopProduct = {
+  status: "PUBLISHED",
+  archivedAt: null,
+  category: { isActive: true },
+} satisfies Prisma.ProductWhereInput;
+
 function channelWhere(channel: ShopChannel): Prisma.ProductWhereInput {
   return {
-    status: "PUBLISHED",
-    archivedAt: null,
-    category: { isActive: true },
+    ...visibleShopProduct,
     ...(channel === "FURNISHED"
       ? { inFurnished: true, furnishedPriceMode: { not: null } }
       : { inSemiFurnished: true, semiBasePrice: { not: null } }),

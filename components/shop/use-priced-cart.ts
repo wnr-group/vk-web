@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { priceCartAction, type PricedCart } from "@/app/(site)/cart/actions";
-import { lineKey } from "@/lib/shop";
+import { lineKey, MAX_CART_LINES } from "@/lib/shop";
 import { useCart } from "./cart-store";
 
 const noop = () => () => {};
@@ -50,7 +50,7 @@ export function usePricedCart() {
       items,
       polishing,
       subtotal: items + polishing,
-      hasProblems: rows.some((l) => l.problem),
+      hasProblems: lines.length > MAX_CART_LINES || rows.some((l) => l.problem),
     };
   }, [lines, priced]);
 

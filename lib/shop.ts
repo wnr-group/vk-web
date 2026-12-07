@@ -15,7 +15,10 @@ export const cartLineSchema = z.object({
   qty: z.number().int().min(1).max(20),
 });
 
-export const cartSchema = z.array(cartLineSchema).max(30);
+export const MAX_CART_LINES = 30;
+export const cartSchema = z.array(cartLineSchema).max(MAX_CART_LINES);
+// Older clients could save one extra line. Allow shoppers to view and remove it.
+export const savedCartSchema = z.array(cartLineSchema).max(MAX_CART_LINES + 1);
 
 export type CartLine = z.infer<typeof cartLineSchema>;
 

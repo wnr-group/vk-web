@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useState, type ReactNode } from "react";
 import { checkoutAction } from "@/app/(checkout)/checkout/actions";
 import { ButtonLink } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { formatRupees } from "@/lib/format";
 import { idle, type FormState } from "@/lib/forms";
 import { INDIAN_STATES, shippingFor, type ShopSettings } from "@/lib/shop";
+import { rememberCheckout } from "./cart-store";
 import { usePricedCart } from "./use-priced-cart";
 
 type CheckoutShop = Pick<
@@ -73,7 +74,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function CheckoutForm({ shop }: { shop: CheckoutShop }) {
-  const [state, action, submitting] = useActionState<FormState, FormData>(checkoutAction, idle);
+  const router = useRouter();
+  const [state, action, submitting] = useActionState<FormState, FormData>(async (prev, form) => {
+    const result = await checkoutAction(prev, form);
+    if (result.status === "error") return result;
+    if (result.data) {
+      rememberCheckout(result.data.orderNo, String(form.get("cart")));
+      router.push(`/checkout/pay/${result.data.token}`);
+    }
+    return idle;
+  }, idle);
   const errors = state.status === "error" ? (state.fieldErrors ?? {}) : {};
   const [saved] = useState(() => (typeof window === "undefined" ? {} : readSaved()));
   const values = state.status === "error" ? (state.values ?? {}) : saved;

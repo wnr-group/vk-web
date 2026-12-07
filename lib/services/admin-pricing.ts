@@ -18,6 +18,7 @@ export async function listFurnishedPricing() {
       furnishedPrice: true,
       stock: true,
       status: true,
+      updatedAt: true,
     },
   });
 }
@@ -34,6 +35,7 @@ export async function listSemiPricing() {
       semiPolishPrice: true,
       semiPolishExtraDays: true,
       status: true,
+      updatedAt: true,
     },
   });
 }
@@ -57,10 +59,17 @@ export type FurnishedRow = {
   price: number | null;
   stock: number | null;
   stockWas: number | null;
+  version: string;
 };
 
-export class StockChangedError extends Error {}
-export type SemiRow = { id: string; base: number; polish: number; extraDays: number | null };
+export class PricingChangedError extends Error {}
+export type SemiRow = { id: string; version: string; base: number; polish: number; extraDays: number | null };
+
+function pricingConflict(error: unknown): never {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025")
+    throw new PricingChangedError("A product changed while you were editing. Reload and try again.");
+  throw error;
+}
 
 export async function saveFurnishedPricing(rows: FurnishedRow[], actorId: string) {
   const slugs = await prisma.$transaction(async (tx) => {
@@ -69,7 +78,7 @@ export async function saveFurnishedPricing(rows: FurnishedRow[], actorId: string
       const stockChanged = r.stock !== r.stockWas;
       const p = await tx.product
         .update({
-          where: stockChanged ? { id: r.id, stock: r.stockWas } : { id: r.id },
+          where: { id: r.id, updatedAt: r.version, ...(stockChanged && { stock: r.stockWas }) },
           data: {
             furnishedPriceMode: r.mode,
             furnishedPrice: r.price,
@@ -77,13 +86,7 @@ export async function saveFurnishedPricing(rows: FurnishedRow[], actorId: string
           },
           select: { slug: true },
         })
-        .catch((error: unknown) => {
-          if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025")
-            throw new StockChangedError(
-              `${r.name}: stock changed while you were editing (a customer may have bought it). Reload and try again.`,
-            );
-          throw error;
-        });
+        .catch(pricingConflict);
       updated.push(p.slug);
     }
     await recordAudit(
@@ -107,14 +110,14 @@ export async function saveSemiPricing(rows: SemiRow[], actorId: string) {
     const updated: string[] = [];
     for (const r of rows) {
       const p = await tx.product.update({
-        where: { id: r.id },
+        where: { id: r.id, updatedAt: r.version },
         data: {
           semiBasePrice: r.base,
           semiPolishPrice: r.polish,
           semiPolishExtraDays: r.extraDays,
         },
         select: { slug: true },
-      });
+      }).catch(pricingConflict);
       updated.push(p.slug);
     }
     await recordAudit(

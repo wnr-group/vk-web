@@ -84,6 +84,7 @@ async function Furnished() {
       <FurnishedPricingForm
         rows={rows.map((r) => ({
           id: r.id,
+          version: r.updatedAt.toISOString(),
           name: r.name,
           mode: r.furnishedPriceMode ?? "FIXED",
           price: paiseToRupeesInput(r.furnishedPrice),
@@ -111,6 +112,7 @@ async function Semi() {
       <SemiPricingForm
         rows={rows.map((r) => ({
           id: r.id,
+          version: r.updatedAt.toISOString(),
           name: r.name,
           base: paiseToRupeesInput(r.semiBasePrice),
           polish: paiseToRupeesInput(r.semiPolishPrice),

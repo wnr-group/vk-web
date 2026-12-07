@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { NotAuthorisedError, requireAdmin } from "@/lib/auth/staff";
 import { parseRupees } from "@/lib/format";
@@ -8,13 +9,17 @@ import { saveSetting } from "@/lib/services/admin-content";
 import {
   saveFurnishedPricing,
   saveSemiPricing,
-  StockChangedError,
+  PricingChangedError,
   type FurnishedRow,
   type SemiRow,
 } from "@/lib/services/admin-pricing";
 
-function ids(form: FormData) {
-  return form.getAll("id").filter((v): v is string => typeof v === "string");
+function changedIds(form: FormData, fields: string[]) {
+  return form.getAll("id").filter((id): id is string => {
+    if (typeof id !== "string") return false;
+    const values = fields.map((field) => text(form, `${field}:${id}`));
+    return JSON.stringify(values) !== text(form, `original:${id}`);
+  });
 }
 
 function money(form: FormData, key: string, label: string, errors: string[]) {
@@ -40,7 +45,7 @@ async function guarded(run: () => Promise<FormState>): Promise<FormState> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof NotAuthorisedError || error instanceof StockChangedError)
+    if (error instanceof NotAuthorisedError || error instanceof PricingChangedError)
       return failure(error.message);
     throw error;
   }
@@ -50,13 +55,14 @@ export async function saveFurnishedAction(_prev: FormState, form: FormData): Pro
   return guarded(async () => {
     const admin = await requireAdmin();
     const errors: string[] = [];
-    const rows: FurnishedRow[] = ids(form).map((id) => {
+    const rows: FurnishedRow[] = changedIds(form, ["mode", "price", "stock"]).map((id) => {
       const name = text(form, `name:${id}`);
       const mode = text(form, `mode:${id}`) === "QUOTE" ? "QUOTE" : "FIXED";
       const price = money(form, `price:${id}`, name, errors);
       if (mode === "FIXED" && price == null) errors.push(`${name}: a fixed price is needed`);
       return {
         id,
+        version: text(form, `version:${id}`),
         name,
         mode,
         price,
@@ -64,8 +70,12 @@ export async function saveFurnishedAction(_prev: FormState, form: FormData): Pro
         stockWas: int(form, `stockWas:${id}`, name, errors),
       };
     });
+    if (rows.some((r) => !Number.isFinite(Date.parse(r.version))))
+      return failure("Reload the pricing page and try again.");
     if (errors.length) return failure(errors.slice(0, 4).join(" · "));
+    if (!rows.length) return success(undefined, "No pricing changes to save.");
     await saveFurnishedPricing(rows, admin.id);
+    revalidatePath("/admin/pricing");
     return success(undefined, "Furnished prices saved. Other categories were not changed.");
   });
 }
@@ -74,20 +84,25 @@ export async function saveSemiAction(_prev: FormState, form: FormData): Promise<
   return guarded(async () => {
     const admin = await requireAdmin();
     const errors: string[] = [];
-    const rows: SemiRow[] = ids(form).map((id) => {
+    const rows: SemiRow[] = changedIds(form, ["base", "polish", "days"]).map((id) => {
       const name = text(form, `name:${id}`);
       const base = money(form, `base:${id}`, name, errors);
       const polish = money(form, `polish:${id}`, name, errors);
       if (base == null) errors.push(`${name}: base price is needed`);
       return {
         id,
+        version: text(form, `version:${id}`),
         base: base ?? 0,
         polish: polish ?? 0,
         extraDays: int(form, `days:${id}`, name, errors),
       };
     });
+    if (rows.some((r) => !Number.isFinite(Date.parse(r.version))))
+      return failure("Reload the pricing page and try again.");
     if (errors.length) return failure(errors.slice(0, 4).join(" · "));
+    if (!rows.length) return success(undefined, "No pricing changes to save.");
     await saveSemiPricing(rows, admin.id);
+    revalidatePath("/admin/pricing");
     return success(undefined, "Semi-Furnished prices saved. Other categories were not changed.");
   });
 }

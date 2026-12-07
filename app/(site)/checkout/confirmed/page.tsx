@@ -51,6 +51,8 @@ async function Confirmed({
   if (order.paymentStatus !== "PAID" && order.paymentStatus !== "REFUNDED")
     redirect("/checkout?failed=1");
 
+  const refunded = order.paymentStatus === "REFUNDED";
+  const awaitingDispatch = !refunded && !["SHIPPED", "DELIVERED", "CANCELLED"].includes(order.status);
   const payment = order.payments[0];
   const firstName = order.contactName.split(" ")[0];
   const furnished = order.items.filter((i) => i.category === "FURNISHED");
@@ -67,12 +69,19 @@ async function Confirmed({
 
   return (
     <div className="flex w-full max-w-[820px] flex-col gap-[22px]">
-      <ClearCart />
+      <ClearCart orderNo={order.orderNo} />
       <div className="flex flex-col items-center gap-3.5 text-center">
         <span className="flex size-16 items-center justify-center rounded-full bg-success text-white">
           <Icon name="check" size="l" />
         </span>
-        {order.status === "CANCELLED" ? (
+        {refunded ? (
+          <>
+            <h1 className="text-[30px] sm:text-[38px]">Payment refunded</h1>
+            <p className="text-[17px] text-muted">
+              VK has recorded a refund for order <strong>{order.orderNo}</strong>.
+            </p>
+          </>
+        ) : order.status === "CANCELLED" ? (
           <>
             <h1 className="text-[30px] sm:text-[38px]">
               Payment received — we’ll contact you, {firstName}
@@ -184,13 +193,13 @@ async function Confirmed({
                 </dd>
               </>
             )}
-            {furnished.length > 0 && (
+            {awaitingDispatch && furnished.length > 0 && (
               <>
                 <dt className="text-muted">Furnished</dt>
                 <dd className="m-0">Dispatch in {days(furnishedDays)}</dd>
               </>
             )}
-            {semi.length > 0 && (
+            {awaitingDispatch && semi.length > 0 && (
               <>
                 <dt className="text-muted">Semi-Furnished</dt>
                 <dd className="m-0">

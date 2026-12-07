@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
-import { clearCart } from "./cart-store";
+import { clearPurchasedCart } from "./cart-store";
 
-export function ClearCart() {
+export function ClearCart({ orderNo }: { orderNo: string }) {
   useEffect(() => {
-    clearCart();
-  }, []);
+    clearPurchasedCart(orderNo);
+  }, [orderNo]);
   return null;
 }

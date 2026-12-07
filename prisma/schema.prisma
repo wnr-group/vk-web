@@ -880,6 +880,7 @@ model QuoteRequest {
   total            Int?
   sentAt           DateTime?      @map("sent_at")
   quotedAt         DateTime?      @map("quoted_at")
+  priceDraft       Json?          @map("price_draft")
   pricesSentAt     DateTime?      @map("prices_sent_at")
   quotedById       String?        @map("quoted_by_id")
   quotedBy         User?          @relation("QuoteQuotedBy", fields: [quotedById], references: [id], onDelete: SetNull)

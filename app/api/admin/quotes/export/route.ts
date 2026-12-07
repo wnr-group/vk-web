@@ -11,7 +11,7 @@ export async function GET(request: Request) {
   if (!staff || staff.role !== "ADMIN" || staff.mustChangePassword)
     return new Response("Please log in again.", { status: 401, headers: noStore });
   const sp = Object.fromEntries(new URL(request.url).searchParams);
-  const { rows } = await listQuotes(parseQuoteFilters(sp));
+  const { rows } = await listQuotes(parseQuoteFilters(sp), "export");
   const csv = toCsv(
     ["Request", "Buyer", "City", "Products", "Received", "Status"],
     rows.map((r) => [

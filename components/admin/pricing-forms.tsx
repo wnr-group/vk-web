@@ -19,6 +19,7 @@ const cell = "min-h-10 w-full rounded-lg border border-input-line bg-white px-2.
 
 export type FurnishedPriceRow = {
   id: string;
+  version: string;
   name: string;
   mode: "FIXED" | "QUOTE";
   price: string;
@@ -40,9 +41,15 @@ export function FurnishedPricingForm({ rows }: { rows: FurnishedPriceRow[] }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id}>
+            <tr key={r.id + r.version}>
               <Td className="font-semibold">
                 <input type="hidden" name="id" value={r.id} />
+                <input
+                  type="hidden"
+                  name={`original:${r.id}`}
+                  value={JSON.stringify([r.mode, r.price, r.stock])}
+                />
+                <input type="hidden" name={`version:${r.id}`} value={r.version} />
                 <input type="hidden" name={`name:${r.id}`} value={r.name} />
                 {r.name}
               </Td>
@@ -91,6 +98,7 @@ export function FurnishedPricingForm({ rows }: { rows: FurnishedPriceRow[] }) {
 
 export type SemiPriceRow = {
   id: string;
+  version: string;
   name: string;
   base: string;
   polish: string;
@@ -115,9 +123,15 @@ export function SemiPricingForm({ rows }: { rows: SemiPriceRow[] }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.id}>
+            <tr key={r.id + r.version}>
               <Td className="font-semibold">
                 <input type="hidden" name="id" value={r.id} />
+                <input
+                  type="hidden"
+                  name={`original:${r.id}`}
+                  value={JSON.stringify([r.base, r.polish, r.days])}
+                />
+                <input type="hidden" name={`version:${r.id}`} value={r.version} />
                 <input type="hidden" name={`name:${r.id}`} value={r.name} />
                 {r.name}
               </Td>

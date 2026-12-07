@@ -257,7 +257,12 @@ export default async function OrderPage({
         </div>
 
         <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-5">
-          <StatusStepper {...ref} status={order.status} hasEmail={Boolean(order.contactEmail)} />
+          <StatusStepper
+            {...ref}
+            status={order.status}
+            hasEmail={Boolean(order.contactEmail)}
+            paymentStatus={order.paymentStatus}
+          />
           <PaymentCard order={order} />
           <div className="print:hidden">
             <LinkPanel

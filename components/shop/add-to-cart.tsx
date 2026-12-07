@@ -21,6 +21,7 @@ export function AddToCartButton({
   className?: string;
 }) {
   const [added, setAdded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const count = cartCount(useCart());
   return (
     <>
@@ -29,13 +30,23 @@ export function AddToCartButton({
         size={size}
         className={className}
         onClick={() => {
-          addToCart(line);
+          const problem = addToCart(line);
+          setError(problem);
+          if (problem) {
+            setAdded(false);
+            return;
+          }
           setAdded(true);
           setTimeout(() => setAdded(false), 4000);
         }}
       >
         {label}
       </Button>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error} <Link href="/cart">View cart</Link>
+        </p>
+      )}
       {added && (
         <div
           role="status"

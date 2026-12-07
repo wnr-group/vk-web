@@ -26,6 +26,7 @@ import {
 } from "@/lib/shop";
 import { newTrackingToken } from "@/lib/token";
 import type { CheckoutInput } from "@/lib/validation/shop";
+import { visibleShopProduct } from "./shop-catalog";
 import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { nextNumber } from "./counter";
@@ -57,15 +58,13 @@ const productSelect = {
   semiPolishExtraDays: true,
   dispatchDays: true,
   stock: true,
-  status: true,
-  archivedAt: true,
   images: { orderBy: { sortOrder: "asc" }, take: 1, select: { storageKey: true, alt: true } },
 } satisfies Prisma.ProductSelect;
 
 export type PricedCartLine = CartLine & {
   key: string;
   name: string;
-  slug: string;
+  slug: string | null;
   spec: string;
   imageUrl: string | null;
   maxQty: number | null;
@@ -89,7 +88,7 @@ export async function priceCart(lines: CartLine[]) {
   }
   const ids = [...new Set([...merged.values()].map((l) => l.productId))];
   const products = await prisma.product.findMany({
-    where: { id: { in: ids } },
+    where: { id: { in: ids }, ...visibleShopProduct },
     select: productSelect,
   });
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -97,16 +96,17 @@ export async function priceCart(lines: CartLine[]) {
   const priced: PricedCartLine[] = [];
   for (const [key, line] of merged) {
     const product = byId.get(line.productId);
-    if (!product || product.archivedAt || product.status !== "PUBLISHED") continue;
-    const result = priceLine(product, line);
+    const result = product
+      ? priceLine(product, line)
+      : { ok: false as const, reason: "This piece is no longer available" };
     priced.push({
       ...line,
       key,
-      name: product.name,
-      slug: product.slug,
-      spec: product.summary,
-      imageUrl: mediaUrl(product.images[0]?.storageKey),
-      maxQty: line.channel === "FURNISHED" ? product.stock : null,
+      name: product?.name ?? "Unavailable piece",
+      slug: product?.slug ?? null,
+      spec: product?.summary ?? "",
+      imageUrl: mediaUrl(product?.images[0]?.storageKey),
+      maxQty: line.channel === "FURNISHED" ? (product?.stock ?? null) : null,
       unitPrice: result.ok ? result.unitPrice : 0,
       polishPrice: result.ok ? result.polishPrice : 0,
       lineTotal: result.ok ? result.lineTotal : 0,
@@ -427,12 +427,13 @@ export async function recordPaymentFailure(
   });
 }
 
-async function reserveAgain(tx: Prisma.TransactionClient, orderId: string) {
+export async function reserveAgain(tx: Prisma.TransactionClient, orderId: string) {
   const items = await tx.orderItem.findMany({
-    where: { orderId, category: "FURNISHED", productId: { not: null } },
+    where: { orderId, category: "FURNISHED", stockReserved: false },
     select: { productId: true, quantity: true },
   });
   if (items.length === 0) return true;
+  if (items.some((item) => !item.productId)) return false;
   const ids = items.map((i) => i.productId!);
   const rows = await tx.$queryRaw<{ id: string; stock: number | null }[]>`
     SELECT id, stock FROM products WHERE id = ANY(${ids}) FOR UPDATE`;

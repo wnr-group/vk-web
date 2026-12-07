@@ -25,9 +25,9 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { formatRupees, parseRupees } from "@/lib/format";
 import { FormStatus } from "@/components/admin/form-status";
 import { idle, type FormState } from "@/lib/forms";
-import { ORDER_STAGES, ORDER_STATUS_LABELS } from "@/lib/orders";
+import { checkStatusChange, ORDER_STAGES, ORDER_STATUS_LABELS } from "@/lib/orders";
 import { whatsappLink } from "@/lib/phone";
-import type { OrderStatus } from "@prisma/client";
+import type { OrderStatus, PaymentStatus } from "@prisma/client";
 
 type Ref = { orderId: string; orderNo: string };
 
@@ -36,7 +36,8 @@ export function StatusStepper({
   orderNo,
   status,
   hasEmail,
-}: Ref & { status: OrderStatus; hasEmail: boolean }) {
+  paymentStatus,
+}: Ref & { status: OrderStatus; hasEmail: boolean; paymentStatus: PaymentStatus }) {
   const [state, action, pending] = useActionState<FormState<{ emailed: boolean }>, FormData>(
     changeStatusAction.bind(null, orderId, orderNo),
     idle,
@@ -75,7 +76,13 @@ export function StatusStepper({
     <Card className="p-5">
       <form action={action} className="flex flex-col gap-3">
         <h2 className="text-[19px]">Order status</h2>
-        <span className="text-[13px] text-muted">Shown to the customer on their link.</span>
+        <span className="text-[13px] text-muted">
+          {paymentStatus === "PENDING"
+            ? "Waiting for payment before fulfillment."
+            : paymentStatus === "REFUNDED"
+              ? "Payment refunded. Only existing shipments can be tracked."
+              : "Shown to the customer on their link."}
+        </span>
         <div className="flex flex-col gap-1.5" role="group" aria-label="Move order to">
           {ORDER_STAGES.map((s, i) => (
             <button
@@ -83,7 +90,7 @@ export function StatusStepper({
               type="submit"
               name="status"
               value={s}
-              disabled={pending || i === current}
+              disabled={pending || !checkStatusChange(status, s, paymentStatus).ok}
               aria-pressed={i === current}
               className={clsx(
                 "flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border-[1.5px] px-3 text-left text-sm font-medium text-espresso disabled:cursor-default",

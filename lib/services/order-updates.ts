@@ -10,7 +10,7 @@ import {
   ORDER_STATUS_LABELS,
 } from "@/lib/orders";
 import { recordAudit } from "./audit";
-import { restock } from "./shop";
+import { reserveAgain, restock } from "./shop";
 import { sendEmail } from "./mailer";
 import { verifyOrderFiles } from "./order-files";
 import {
@@ -31,14 +31,14 @@ export async function changeOrderStatus(
   origin: string,
 ) {
   const order = await loadForUpdate(orderId);
-  const check = checkStatusChange(order.status, to);
+  const check = checkStatusChange(order.status, to, order.paymentStatus);
   if (!check.ok) throw new OrderActionError(check.reason);
   const now = new Date();
   const willEmail = notify && Boolean(order.contactEmail);
   const beforeShipping = !["SHIPPED", "DELIVERED"].includes(to);
   await prisma.$transaction(async (tx) => {
     const changed = await tx.order.updateMany({
-      where: { id: order.id, status: order.status },
+      where: { id: order.id, status: order.status, paymentStatus: order.paymentStatus },
       data: {
         status: to,
         statusChangedAt: now,
@@ -186,11 +186,13 @@ export async function reopenOrder(orderId: string, actor: OrderActor) {
       : "RECEIVED";
   await prisma.$transaction(async (tx) => {
     const changed = await tx.order.updateMany({
-      where: { id: order.id, status: "CANCELLED" },
+      where: { id: order.id, status: "CANCELLED", paymentStatus: order.paymentStatus },
       data: { status: to, statusChangedAt: new Date(), cancelledAt: null, cancelReason: null },
     });
     if (changed.count === 0)
       throw new OrderActionError("Someone else just changed this order. Refresh and try again.");
+    if (order.paymentStatus === "PAID" && !(await reserveAgain(tx, order.id)))
+      throw new OrderActionError("The items are unavailable. Restock or refund this order.");
     await tx.orderEvent.create({
       data: eventData(order.id, "REOPENED", `Order reopened at ${ORDER_STATUS_LABELS[to]}`, actor, {
         fromStatus: "CANCELLED",

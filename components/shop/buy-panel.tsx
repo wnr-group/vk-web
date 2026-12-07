@@ -24,6 +24,7 @@ export function BuyPanel({
   const router = useRouter();
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const soldOut = maxQty < 1;
 
   function add() {
@@ -31,8 +32,10 @@ export function BuyPanel({
       onMissingChoice?.();
       return false;
     }
-    addToCart({ productId, channel, polish: Boolean(polish), qty });
-    return true;
+    const problem = addToCart({ productId, channel, polish: Boolean(polish), qty });
+    setError(problem);
+    if (problem) setAdded(null);
+    return !problem;
   }
 
   if (soldOut) {
@@ -75,6 +78,11 @@ export function BuyPanel({
           Buy it now
         </Button>
       </div>
+      {error && (
+        <p role="alert" className="text-sm text-danger">
+          {error} <Link href="/cart">View cart</Link>
+        </p>
+      )}
       {added !== null && (
         <div
           role="status"

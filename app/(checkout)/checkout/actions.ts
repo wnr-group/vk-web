@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { checked, echo, failure, fieldErrors, text, type FormState } from "@/lib/forms";
+import { checked, echo, failure, fieldErrors, success, text, type FormState } from "@/lib/forms";
 import { PaymentSetupError, simulatorAllowed } from "@/lib/payments/provider";
 import { clientIp, siteOrigin } from "@/lib/security/request";
 import { hitRateLimit, RULES } from "@/lib/security/rate-limit";
@@ -29,7 +29,7 @@ const FIELDS = [
   "method",
 ];
 
-export async function checkoutAction(_prev: FormState, form: FormData): Promise<FormState> {
+export async function checkoutAction(_prev: FormState, form: FormData) {
   const values = echo(form, FIELDS);
   if (!(await hitRateLimit(RULES.checkout, await clientIp())).allowed)
     return failure("Too many attempts from this connection. Please wait a few minutes.", {
@@ -61,15 +61,13 @@ export async function checkoutAction(_prev: FormState, form: FormData): Promise<
       fieldErrors: fieldErrors(parsed.error),
       values,
     });
-  let token: string;
   try {
-    token = (await startCheckout(lines.data, parsed.data)).token;
+    return success(await startCheckout(lines.data, parsed.data));
   } catch (error) {
     if (error instanceof OrderActionError || error instanceof PaymentSetupError)
       return failure(error.message, { values });
     throw error;
   }
-  redirect(`/checkout/pay/${token}`);
 }
 
 async function payableOrder(token: string) {
