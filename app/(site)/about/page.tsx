@@ -38,15 +38,15 @@ export default async function AboutPage() {
     <>
       <Container className="flex flex-wrap items-center gap-12 py-12 sm:py-16">
         <div className="rv flex flex-[1_1_460px] flex-col gap-[18px]">
-          <Kicker>About VK</Kicker>
+          <Kicker>About VK · Since {site.since}</Kicker>
           <h1 className="text-[40px] leading-[1.08] sm:text-[55px]">
             Wood, worked by hand —{" "}
             <span className="text-gold-text">crafted for a better tomorrow</span>
           </h1>
           <p className="text-lg text-muted">
-            From our workshop in Chennai, {site.brand} supplies quality plywood and creates
-            hand-carved doors, panels and pooja mandirs. Every piece is shaped by skilled craftsmen
-            and finished to last for generations.
+            Since {site.since}, from our workshop in Chennai, {site.brand} has supplied quality
+            plywood and created hand-carved doors, panels and pooja mandirs. Every piece is shaped
+            by skilled craftsmen and finished to last for generations.
           </p>
           <div className="flex flex-wrap gap-3">
             <ButtonLink href="/products">See our work</ButtonLink>

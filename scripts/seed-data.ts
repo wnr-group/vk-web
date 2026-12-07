@@ -615,7 +615,7 @@ export const settings = {
 export const legalPages: Record<LegalSlug, { title: string; body: string }> = {
   privacy: {
     title: "Privacy policy",
-    body: `Laxmi Wood Carvings ("VK", "we") respects your privacy. This page explains what we collect when you use this website and how we use it.
+    body: `Lakshmi Wood Carvings ("VK", "we") respects your privacy. This page explains what we collect when you use this website and how we use it.
 
 ## What we collect
 - Your name, mobile number, email and address when you send an enquiry, a Free Order or buy online.
@@ -635,7 +635,7 @@ You can ask us to correct or delete your details at any time by calling or Whats
   },
   terms: {
     title: "Terms & conditions",
-    body: `These terms apply when you browse this website or order from Laxmi Wood Carvings.
+    body: `These terms apply when you browse this website or order from Lakshmi Wood Carvings.
 
 ## Prices
 - Prices shown for Furnished and Semi-Furnished pieces include GST.
@@ -652,7 +652,7 @@ An online order is confirmed once payment is received. If we cannot fulfil an or
 For Free Orders we start work after you approve the drawing and pay the agreed advance. Design changes after work starts may change the price and delivery date.
 
 ## Contact
-Laxmi Wood Carvings, Ambattur Industrial Estate, Chennai · 78068 20032.`,
+Lakshmi Wood Carvings, Ambattur Industrial Estate, Chennai · 78068 20032.`,
   },
   "shipping-policy": {
     title: "Shipping policy",

@@ -307,7 +307,43 @@ async function updateStats() {
   console.log("[catalogue] Updated stats to 45+ years and 60+ craftsmen.");
 }
 
+/**
+ * One-time: the brand is spelt "Lakshmi", not "Laxmi". Fixes text already in the database
+ * (imported pieces, pages, FAQs, banners, stories, settings). Case-sensitive, so lower-case
+ * identifiers such as slugs and email addresses are left alone.
+ */
+async function renameBrand() {
+  const key = "content.brand-lakshmi";
+  if (await prisma.setting.findUnique({ where: { key } })) return;
+  const r = (col: string) => `${col} = replace(${col}, 'Laxmi', 'Lakshmi')`;
+  const statements = [
+    `UPDATE products SET ${["name", "summary", "description"].map(r).join(", ")},
+       specs = replace(specs::text, 'Laxmi', 'Lakshmi')::jsonb
+     WHERE name LIKE '%Laxmi%' OR summary LIKE '%Laxmi%' OR description LIKE '%Laxmi%'
+       OR specs::text LIKE '%Laxmi%'`,
+    `UPDATE pages SET ${["title", "body"].map(r).join(", ")}
+     WHERE title LIKE '%Laxmi%' OR body LIKE '%Laxmi%'`,
+    `UPDATE faqs SET ${["question", "answer"].map(r).join(", ")}
+     WHERE question LIKE '%Laxmi%' OR answer LIKE '%Laxmi%'`,
+    `UPDATE banners SET ${["title", "subtitle", "highlight", "cta_label"].map(r).join(", ")}
+     WHERE concat_ws(' ', title, subtitle, highlight, cta_label) LIKE '%Laxmi%'`,
+    `UPDATE stories SET ${["title", "excerpt", "body"].map(r).join(", ")}
+     WHERE concat_ws(' ', title, excerpt, body) LIKE '%Laxmi%'`,
+    `UPDATE categories SET ${r("name")} WHERE name LIKE '%Laxmi%'`,
+    `UPDATE tags SET ${r("name")} WHERE name LIKE '%Laxmi%'`,
+    `UPDATE settings SET value = replace(value::text, 'Laxmi', 'Lakshmi')::jsonb
+     WHERE value::text LIKE '%Laxmi%'`,
+  ];
+  let rows = 0;
+  await prisma.$transaction(async (tx) => {
+    for (const sql of statements) rows += await tx.$executeRawUnsafe(sql);
+    await tx.setting.create({ data: { key, value: { at: new Date().toISOString() } } });
+  });
+  console.log(`[catalogue] Renamed Laxmi to Lakshmi in ${rows} rows.`);
+}
+
 async function main() {
+  await renameBrand();
   await updateStats();
   await importCatalogue();
   await syncDesignMedia();

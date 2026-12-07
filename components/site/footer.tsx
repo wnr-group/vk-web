@@ -34,7 +34,7 @@ export function SiteFooter({
               )}
             </Link>
             <p className="max-w-[280px] leading-[1.7] text-cream/60">
-              Heirloom wood carvings, shaped slowly by hand.
+              Heirloom wood carvings, shaped slowly by hand since {site.since}.
             </p>
           </div>
 

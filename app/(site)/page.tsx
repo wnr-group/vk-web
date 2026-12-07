@@ -8,6 +8,7 @@ import { PremiumCarousel } from "@/components/home/premium-carousel";
 import { WordMarquee } from "@/components/home/word-marquee";
 import { CountUp } from "@/components/site/count-up";
 import { HeroSlider } from "@/components/site/hero-slider";
+import { site } from "@/lib/site";
 import { catalogueImageKey, HOME_DEITIES } from "@/lib/design-media";
 import { mediaUrl } from "@/lib/media";
 import { countCatalogue, getProductsByTag, listProducts } from "@/lib/services/catalog";
@@ -185,14 +186,14 @@ export default async function HomePage() {
             <div className="rv">
               <p className={`${kicker} flex items-center gap-3.5 text-gold`}>
                 <span aria-hidden="true" className="h-px w-9 bg-gold" />
-                Why choose us
+                Why choose us · Since {site.since}
               </p>
               <h2 className={`${h2} mt-[26px] text-cream sm:text-[68px] sm:leading-[.98]`}>
                 Crafted with <em className="text-gold">devotion</em>, made to last
               </h2>
               <p className="mt-[26px] max-w-[420px] text-[15px] leading-[1.75] text-cream/72">
                 A wooden deity is more than decoration. It is a lifetime companion for your home, so
-                we carve every piece the slow way, the right way.
+                since {site.since} we have carved every piece the slow way, the right way.
               </p>
             </div>
             <div className="rv relative mt-12 max-w-[448px]">

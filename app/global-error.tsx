@@ -8,7 +8,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
       >
         <main style={{ maxWidth: 520, margin: "15vh auto", padding: 16, textAlign: "center" }}>
           <h1>Something went wrong.</h1>
-          <p>Please try again. If it keeps happening, call or WhatsApp Laxmi Wood Carvings.</p>
+          <p>Please try again. If it keeps happening, call or WhatsApp Lakshmi Wood Carvings.</p>
           <button
             type="button"
             onClick={reset}

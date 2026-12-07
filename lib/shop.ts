@@ -83,7 +83,7 @@ export const defaultShopSettings: ShopSettings = {
   deliveryDays: "5–8 days",
   pickupEnabled: true,
   pickupNote: "We WhatsApp you when it’s ready",
-  legalName: "Laxmi Wood Carvings",
+  legalName: "Lakshmi Wood Carvings",
   gstin: null,
   address: "No. 24, Woodcraft Street, Ambattur Industrial Estate, Chennai – 600058",
   state: "Tamil Nadu",

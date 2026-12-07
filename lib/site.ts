@@ -15,11 +15,13 @@ export const logos = {
 } as const;
 
 export const site = {
-  brand: "Laxmi Wood Carvings",
+  brand: "Lakshmi Wood Carvings",
   shortBrand: "VK",
   tagline: "Crafted for a Better Tomorrow",
+  /** Year the workshop was founded. */
+  since: 1974,
   description:
-    "Premium plywood, hand-carved woodwork and made-to-order pieces from our workshop in Chennai.",
+    "Premium plywood, hand-carved woodwork and made-to-order pieces from our workshop in Chennai, since 1974.",
   copyrightYear: 2026,
 } as const;
 

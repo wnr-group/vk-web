@@ -18,7 +18,7 @@ export default async function NewsletterPage({ searchParams }: PageProps<"/admin
     <>
       <PageHeader
         title="Newsletter"
-        subtitle={`${total} ${total === 1 ? "person has" : "people have"} joined the Laxmi family from the website`}
+        subtitle={`${total} ${total === 1 ? "person has" : "people have"} joined the Lakshmi family from the website`}
         actions={
           <a
             href="/api/admin/newsletter/export"
@@ -31,7 +31,7 @@ export default async function NewsletterPage({ searchParams }: PageProps<"/admin
       <PageBody>
         {items.length === 0 ? (
           <EmptyState title="No sign-ups yet">
-            Emails entered in the footer &quot;Join the Laxmi family&quot; form appear here.
+            Emails entered in the footer &quot;Join the Lakshmi family&quot; form appear here.
           </EmptyState>
         ) : (
           <Table>

@@ -65,7 +65,7 @@ For receipts, tracking emails, and password resets, verify your sending domain w
 | `SMTP_USER` | SMTP username from the credentials page. |
 | `SMTP_PASSWORD` | SMTP password or SMTP-specific key supplied by the provider. |
 | `SMTP_FROM_EMAIL` | Verified sender address, e.g. `orders@example.com`. |
-| `SMTP_FROM_NAME` | Display name chosen by VK, e.g. `Laxmi Wood Carvings`. |
+| `SMTP_FROM_NAME` | Display name chosen by VK, e.g. `Lakshmi Wood Carvings`. |
 | `ADMIN_NOTIFY_EMAIL` | Monitored VK staff mailbox for new orders and payment exceptions. Recipients saved in VK admin notification settings take precedence. |
 | `EMAIL_PROVIDER` | Leave unset. This example-file entry is unused by the current mailer. `SMTP_HOST` enables SMTP delivery. |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional. In Cloudflare **Turnstile**, add a widget, allow the site hostname, and copy the public site key. Supply it at build time. |

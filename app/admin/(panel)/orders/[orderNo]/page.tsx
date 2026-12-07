@@ -300,7 +300,7 @@ export default async function OrderPage({
               <a
                 href={whatsappLink(
                   order.contactPhone,
-                  `Hello ${firstName}, this is Laxmi Wood Carvings about your order ${order.orderNo}.`,
+                  `Hello ${firstName}, this is Lakshmi Wood Carvings about your order ${order.orderNo}.`,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"

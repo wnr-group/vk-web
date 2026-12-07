@@ -1,7 +1,7 @@
 export async function GET() {
   return Response.json(
     {
-      name: "VK Works — Laxmi Wood Carvings",
+      name: "VK Works — Lakshmi Wood Carvings",
       short_name: "VK Works",
       start_url: "/work",
       scope: "/work",
