@@ -17,7 +17,7 @@ test("signed-out visitors are sent to the staff login", async ({ page }) => {
 
 test("wrong password shows a clear message", async ({ actor }) => {
   const page = await actor();
-  await staffLogin(page, "admin@laxmiwoodcurving.local", "definitely-wrong");
+  await staffLogin(page, "admin@lakshmiwoodcurving.local", "definitely-wrong");
   await expect(page.getByText("don't match")).toBeVisible();
 });
 

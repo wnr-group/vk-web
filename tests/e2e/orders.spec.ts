@@ -62,7 +62,7 @@ test("free order on a phone → tracking link → VK manages it → customer fol
   await expect(page.getByText(/photo-1\.jpg/)).toBeVisible();
   await expect(page.getByText(/drawing\.pdf/)).toBeVisible();
   expect(await mailTo(email, orderNo)).not.toBeNull();
-  expect(await mailTo("vk-admin@laxmiwoodcurving.local", orderNo)).not.toBeNull();
+  expect(await mailTo("vk-admin@lakshmiwoodcurving.local", orderNo)).not.toBeNull();
 
   await open(page, link);
   await expect(statusCard(page)).toContainText("Received");

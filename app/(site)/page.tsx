@@ -7,12 +7,17 @@ import { ParallaxImage } from "@/components/home/parallax-image";
 import { PremiumCarousel } from "@/components/home/premium-carousel";
 import { WordMarquee } from "@/components/home/word-marquee";
 import { CountUp } from "@/components/site/count-up";
-import { HeroSlider } from "@/components/site/hero-slider";
+import { HomeHero } from "@/components/home/home-hero";
 import { site } from "@/lib/site";
-import { catalogueImageKey, HOME_DEITIES } from "@/lib/design-media";
+import { catalogueImageKey, HERO_FEATURE, HOME_DEITIES } from "@/lib/design-media";
 import { mediaUrl } from "@/lib/media";
-import { countCatalogue, getProductsByTag, listProducts } from "@/lib/services/catalog";
-import { getBanners, getFaqs } from "@/lib/services/content";
+import {
+  countCatalogue,
+  getProductBySlug,
+  getProductsByTag,
+  listProducts,
+} from "@/lib/services/catalog";
+import { getFaqs } from "@/lib/services/content";
 import { getSiteSettings } from "@/lib/services/settings";
 
 const kicker = "m-0 text-[11.2px] font-medium tracking-[.38em] uppercase";
@@ -107,9 +112,9 @@ const REVIEWS = [
 ] as const;
 
 export default async function HomePage() {
-  const [settings, slides, faqs, premium, total, tabRows] = await Promise.all([
+  const [settings, featured, faqs, premium, total, tabRows] = await Promise.all([
     getSiteSettings(),
-    getBanners("HOME_HERO"),
+    getProductBySlug(HERO_FEATURE.slug),
     getFaqs("HOME"),
     getProductsByTag("premium", 6),
     countCatalogue(),
@@ -126,16 +131,23 @@ export default async function HomePage() {
 
   return (
     <div className="overflow-x-clip bg-cream">
-      <HeroSlider
-        slides={slides}
-        frame={{
+      <HomeHero
+        media={{
+          relief: settings.images.heroRelief,
           pillarLeft: settings.images.heroPillarLeft,
           pillarRight: settings.images.heroPillarRight,
-          beam: settings.images.heroBeam,
-          crest: settings.images.heroCrest,
           video: settings.images.heroVideo,
           poster: settings.images.heroPoster,
+          feature: settings.images.heroFeature,
         }}
+        feature={
+          featured && {
+            href: `/products/${featured.slug}`,
+            label: HERO_FEATURE.label,
+            alt: HERO_FEATURE.alt,
+            price: featured.price,
+          }
+        }
       />
 
       <section className="relative overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,#f3e9d8,transparent_80%)] py-20 lg:pt-[124px] lg:pb-[92px]">

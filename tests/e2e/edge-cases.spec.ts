@@ -151,7 +151,7 @@ test("wholesale: five wrong passwords lock the account; pending buyers can't ope
   const page = await actor(DESKTOP);
   for (let i = 0; i < 5; i++) {
     await open(page, "/wholesale/login");
-    await page.locator("#ws-u").fill("applicant@laxmiwoodcurving.local");
+    await page.locator("#ws-u").fill("applicant@lakshmiwoodcurving.local");
     await page.locator("#ws-pw").fill(`wrong-password-${i}`);
     await page.getByRole("button", { name: "Log in to wholesale" }).click();
     await expect(page.getByRole("alert").first()).toBeVisible();
@@ -198,7 +198,7 @@ test("security headers are sent and login length follows the checkbox", async ({
   const short = await actor(DESKTOP);
   await open(short, "/staff/login");
   await short.locator("#sl-r").uncheck();
-  await short.locator("#sl-u").fill("admin@laxmiwoodcurving.local");
+  await short.locator("#sl-u").fill("admin@lakshmiwoodcurving.local");
   await short.locator("#sl-p").fill("admin-local-2026");
   await short.getByRole("button", { name: "Log in" }).click();
   await expect(short).toHaveURL(/\/admin/);
@@ -208,7 +208,7 @@ test("security headers are sent and login length follows the checkbox", async ({
   expect(shortMinutes).toBeLessThanOrEqual(21);
 
   const long = await actor(DESKTOP);
-  await staffLogin(long, "admin@laxmiwoodcurving.local", "admin-local-2026");
+  await staffLogin(long, "admin@lakshmiwoodcurving.local", "admin-local-2026");
   await expect(long).toHaveURL(/\/admin/);
   const longCookie = (await long.context().cookies()).find((c) => c.name === "vk_staff")!;
   const longDays = (longCookie.expires * 1000 - Date.now()) / 86_400_000;
@@ -286,7 +286,7 @@ test("VK cancelling an unpaid checkout releases the stock and the customer can n
 test("wholesale draft prices stay hidden and Quoted needs a sent quote", async ({ actor }) => {
   const buyer = await actor(DESKTOP);
   await open(buyer, "/wholesale/login");
-  await buyer.locator("#ws-u").fill("buyer@laxmiwoodcurving.local");
+  await buyer.locator("#ws-u").fill("buyer@lakshmiwoodcurving.local");
   await buyer.locator("#ws-pw").fill("buyer-local-2026");
   await buyer.getByRole("button", { name: "Log in to wholesale" }).click();
   await expect(buyer).toHaveURL(/\/wholesale$/);

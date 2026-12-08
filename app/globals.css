@@ -88,7 +88,6 @@
   --animate-marquee: marquee 50s linear infinite;
   --animate-drop: drop-in 0.25s ease both;
   --animate-fade-up: fade-up 0.6s ease both;
-  --animate-hero-zoom: hero-zoom 7s ease-out both;
   --animate-pan: pan 16s ease-in-out infinite alternate;
   --animate-wave: wave 22s linear infinite;
 
@@ -105,14 +104,6 @@
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-  @keyframes hero-zoom {
-    from {
-      transform: scale(1.08);
-    }
-    to {
-      transform: scale(1);
     }
   }
   @keyframes pan {
@@ -346,162 +337,210 @@
 }
 
 /* ---- Home hero ---- */
-@keyframes hero-up {
+@keyframes hg-up {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateY(26px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes hg-l {
+  from {
+    opacity: 0;
+    transform: translateX(-90px);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
-@keyframes hero-word {
+@keyframes hg-r {
   from {
     opacity: 0;
-    filter: blur(10px);
-    transform: translateY(42px);
+    transform: translateX(90px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: none;
   }
 }
-@keyframes hero-in {
+@keyframes hj-pop {
   from {
     opacity: 0;
-    filter: blur(6px);
-    transform: translateY(22px);
+    transform: translateY(30px) scale(0.97);
   }
   to {
     opacity: 1;
-    filter: blur(0);
     transform: none;
   }
 }
-.hero-word {
-  display: inline-block;
-  opacity: 0;
+@keyframes hj-l {
+  from {
+    opacity: 0;
+    transform: translate(-40px, 20px) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-5deg);
+  }
 }
-.hero-on .hero-word {
-  animation: hero-word 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes hj-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(192, 57, 43, 0);
+  }
 }
-.hero-on .hero-in {
-  animation: hero-in 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+.hg-in {
+  animation: hg-up 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hg-l {
+  animation: hg-l 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.hg-r {
+  animation: hg-r 1.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+/* Faded carved panel behind the hero. */
+.hg-relief {
+  background: var(--hero-relief, none) center 40% / cover no-repeat;
 }
 
-@keyframes pillar-l {
-  from {
-    opacity: 0;
-    transform: translateX(-60px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/*
+ * Workshop video with a featured piece leaning against it. Drawn at 470×320 like the design
+ * and scaled with --s on narrow screens.
+ */
+.hj-col {
+  --s: 1;
+  position: relative;
+  width: calc(470px * var(--s));
+  height: calc(320px * var(--s));
 }
-@keyframes pillar-r {
-  from {
-    opacity: 0;
-    transform: translateX(60px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes crest-drop {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -34px);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
-}
-/* Carved beam across the top of the hero, with a gold rule along its lower edge. */
-.hero-beam {
-  background:
-    var(--hero-beam, none) repeat-x 0 4px / auto calc(100% - 14px),
-    linear-gradient(180deg, #341c14, #24130d);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.5);
-}
-.hero-beam::before {
-  content: "";
+.hj-stage {
   position: absolute;
-  inset-inline: 0;
+  left: 0;
   top: 0;
-  height: 2px;
-  background: linear-gradient(90deg, #b98d52, #e6c98f 50%, #b98d52);
+  width: 470px;
+  height: 320px;
+  transform: scale(var(--s));
+  transform-origin: 0 0;
 }
-.hero-beam::after {
-  content: "";
+.hj-v {
   position: absolute;
-  inset-inline: 0;
-  bottom: 6px;
-  height: 1.5px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #c7a77a 18%,
-    #e0c592 50%,
-    #c7a77a 82%,
-    transparent
-  );
+  left: 62px;
+  top: 26px;
+  width: 400px;
+  height: 226px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #2c1b10;
+  box-shadow: 0 30px 60px rgba(73, 53, 38, 0.3);
+  outline: 1px solid rgba(199, 167, 122, 0.9);
+  outline-offset: 6px;
+  animation: hj-pop 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.7s both;
 }
-/* Carved Gajalakshmi panel that hangs from the beam. */
-.hero-crest {
+.hj-live {
   position: absolute;
-  left: 50%;
-  top: 3px;
-  transform: translateX(-50%);
-  width: clamp(130px, 23.6vw, 340px);
-  filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 1px rgba(60, 35, 20, 0.8));
-  animation: crest-drop 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+  left: 16px;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 253, 249, 0.92);
+  color: #493526;
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  border-radius: 999px;
 }
-/* Shading that sinks the video behind the beam and pillars and warms its centre. */
-.hero-depth {
-  background:
-    linear-gradient(180deg, rgba(20, 10, 4, 0.6) 7.3%, rgba(20, 10, 4, 0) 19%),
-    linear-gradient(
-      90deg,
-      rgba(20, 10, 4, 0.5),
-      rgba(20, 10, 4, 0) 26%,
-      rgba(20, 10, 4, 0) 74%,
-      rgba(20, 10, 4, 0.5)
-    ),
-    radial-gradient(ellipse 34% 42% at 50% 34%, rgba(255, 190, 110, 0.18), transparent 70%);
+.hj-live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c0392b;
+  animation: hj-pulse 2s ease-in-out infinite;
 }
-/* Gold rule, diamond, gold rule between the headline and subtitle. */
-.hero-orn {
+.hj-play {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 253, 249, 0.7);
+  background: rgba(36, 21, 9, 0.35);
+  color: #fffdf9;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
 }
-.hero-orn i {
+.hj-card {
+  position: absolute;
+  left: 0;
+  top: 132px;
+  width: 104px;
+  height: 152px;
   display: block;
-  width: clamp(48px, 7.6vw, 110px);
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #e0c592);
+  padding: 7px;
+  background: #fffdf9;
+  border-radius: 999px 999px 6px 6px;
+  box-shadow: 0 22px 44px rgba(73, 53, 38, 0.32);
+  transform: rotate(-5deg);
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.5s;
+  animation: hj-l 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.95s backwards;
 }
-.hero-orn i:last-child {
-  transform: scaleX(-1);
+.hj-card > span {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 999px 999px 3px 3px;
 }
-.hero-orn b {
-  width: 8px;
-  height: 8px;
-  background: #e0c592;
-  transform: rotate(45deg);
-  box-shadow: 0 0 10px rgba(224, 197, 146, 0.8);
+.hj-card img {
+  transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.hero-pillar-l {
-  animation: pillar-l 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+.hj-card:hover {
+  transform: rotate(-2deg) translateY(-6px);
+  box-shadow: 0 30px 56px rgba(73, 53, 38, 0.4);
 }
-.hero-pillar-r {
-  animation: pillar-r 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+.hj-card:hover img {
+  transform: scale(1.06);
+}
+.hj-tag {
+  position: absolute;
+  left: 76px;
+  top: 262px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #493526;
+  color: #f8f6f1;
+  padding: 9px 14px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  box-shadow: 0 10px 20px rgba(36, 21, 9, 0.3);
+  white-space: nowrap;
+  animation: hg-up 1s cubic-bezier(0.22, 1, 0.36, 1) 1.15s backwards;
+}
+.hj-tag b {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  color: #e0c592;
 }
 
 /* ---- Home cards and icons ---- */
@@ -567,8 +606,7 @@
   .rvs,
   .rvp,
   .rvl,
-  .hero-word,
-  .hero-in {
+  .hg-in {
     opacity: 1 !important;
     filter: none !important;
     transform: none !important;

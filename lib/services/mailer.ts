@@ -24,7 +24,7 @@ function getTransporter() {
 }
 
 function fromAddress() {
-  const email = process.env.SMTP_FROM_EMAIL ?? "no-reply@laxmiwoodcurving.local";
+  const email = process.env.SMTP_FROM_EMAIL ?? "no-reply@lakshmiwoodcurving.local";
   const name = process.env.SMTP_FROM_NAME ?? site.brand;
   return `"${name}" <${email}>`;
 }

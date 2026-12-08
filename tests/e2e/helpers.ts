@@ -7,7 +7,7 @@ import {
 } from "@playwright/test";
 
 export const ADMIN = {
-  login: process.env.E2E_ADMIN_LOGIN ?? "admin@laxmiwoodcurving.local",
+  login: process.env.E2E_ADMIN_LOGIN ?? "admin@lakshmiwoodcurving.local",
   password: process.env.E2E_ADMIN_PASSWORD ?? "admin-local-2026",
 };
 export const MAILPIT = process.env.MAILPIT_URL ?? "http://mail:8025";

@@ -51,6 +51,17 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  async redirects() {
+    // The piece's address used the old "Laxmi" spelling (see renameBrandSlug in import-catalogue).
+    return [
+      {
+        source: "/products/handmade-wooden-krishna-statue-wall-hanging-by-laxmi-wood-carvings-36",
+        destination:
+          "/products/handmade-wooden-krishna-statue-wall-hanging-by-lakshmi-wood-carvings-36",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     if (!storageOrigin) return [];
     return [

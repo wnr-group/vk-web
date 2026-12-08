@@ -10,7 +10,7 @@ docker compose run --rm --no-deps app sh -c '
   esac
   node ./node_modules/prisma/build/index.js migrate reset --force >/dev/null
   npm run --silent db:seed
-  npm run --silent staff:create -- --name "VK Admin" --phone 9840012345 --email admin@laxmiwoodcurving.local --password "admin-local-2026"
+  npm run --silent staff:create -- --name "VK Admin" --phone 9840012345 --email admin@lakshmiwoodcurving.local --password "admin-local-2026"
 '
 
 docker compose restart app >/dev/null

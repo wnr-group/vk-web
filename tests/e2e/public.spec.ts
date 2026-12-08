@@ -41,7 +41,7 @@ test("contact form saves an enquiry and emails VK and the sender", async ({ acto
   await expect(status).toContainText(/Enquiry sent — ref\. ENQ-\d{4}/);
   const ref = (await status.textContent())!.match(/ENQ-\d{4}/)![0];
   expect(await mailTo(email, ref)).not.toBeNull();
-  expect(await mailTo("vk-admin@laxmiwoodcurving.local", ref)).not.toBeNull();
+  expect(await mailTo("vk-admin@lakshmiwoodcurving.local", ref)).not.toBeNull();
 });
 
 test("contact form shows field errors", async ({ actor }) => {

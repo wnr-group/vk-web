@@ -67,7 +67,7 @@ test("admin and wholesale pages have no serious accessibility issues", async ({ 
 
   const buyer = await actor(DESKTOP);
   await open(buyer, "/wholesale/login");
-  await buyer.locator("#ws-u").fill("buyer@laxmiwoodcurving.local");
+  await buyer.locator("#ws-u").fill("buyer@lakshmiwoodcurving.local");
   await buyer.locator("#ws-pw").fill("buyer-local-2026");
   await buyer.getByRole("button", { name: "Log in to wholesale" }).click();
   await expect(buyer).toHaveURL(/\/wholesale$/);

@@ -100,7 +100,7 @@ test("VK allocates jobs, each employee sees only theirs, updates reach the board
   await page.locator("#wu-note-phone").fill("Both shutters carved.");
   await page.getByRole("button", { name: "Save update" }).click();
   await expect(page.getByText("✓ Saved as “Completed”. Admin has been notified.")).toBeVisible();
-  expect(await mailTo("vk-admin@laxmiwoodcurving.local", `${nameA} completed`)).not.toBeNull();
+  expect(await mailTo("vk-admin@lakshmiwoodcurving.local", `${nameA} completed`)).not.toBeNull();
 
   await open(page, "/work?tab=completed");
   await expect(page.getByRole("link", { name: /Completed \(1\)/ })).toBeVisible();

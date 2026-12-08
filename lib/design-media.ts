@@ -15,18 +15,25 @@ export const HOME_DEITIES = [
   { name: "Krishna", href: "/products?collection=krishna", piece: 47 },
 ] as const;
 
+/** The piece leaning against the hero video (its photo is the `heroFeature` slot). */
+export const HERO_FEATURE = {
+  slug: "premium-wooden-radha-krishna-sculpture-handmade-masterpiece-48",
+  label: "Radha Krishna",
+  alt: "Hand-carved Radha Krishna sculpture",
+};
+
 /**
  * Design artwork for each site image slot (files in tests/seed-images). Bump `rev` when the design
  * replaces a file: the next deploy uploads it under a new key and swaps it in, unless an admin
  * has uploaded their own image for that slot.
  */
 export const DESIGN_SITE_MEDIA: Record<string, { file: string; rev: number }> = {
-  headerLogo: { file: "brand/logo-header.webp", rev: 2 },
-  footerLogo: { file: "brand/logo-footer.webp", rev: 2 },
+  headerLogo: { file: "brand/logo-header.webp", rev: 3 },
+  footerLogo: { file: "brand/logo-footer.webp", rev: 3 },
   heroPillarLeft: { file: "home/pillar-left.webp", rev: 2 },
   heroPillarRight: { file: "home/pillar-right.webp", rev: 2 },
-  heroBeam: { file: "home/beam.webp", rev: 2 },
-  heroCrest: { file: "home/crest.webp", rev: 2 },
+  heroRelief: { file: "home/hero-relief.webp", rev: 1 },
+  heroFeature: { file: "home/hero-feature.webp", rev: 1 },
   heroVideo: { file: "home/hero.mp4", rev: 2 },
   heroPoster: { file: "home/hero-poster.webp", rev: 2 },
   homeCraft: { file: "home/craft-carver.webp", rev: 2 },

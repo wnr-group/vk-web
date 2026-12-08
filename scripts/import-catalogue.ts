@@ -212,7 +212,7 @@ async function importCatalogue() {
 }
 
 const MEDIA_MARKER = "design.media";
-const MEDIA_VERSION = 2;
+const MEDIA_VERSION = 3;
 const SOURCE_DIR = path.join(import.meta.dirname, "../tests/seed-images");
 
 async function syncDesignMedia() {
@@ -342,8 +342,29 @@ async function renameBrand() {
   console.log(`[catalogue] Renamed Laxmi to Lakshmi in ${rows} rows.`);
 }
 
+/** Old and new web address of the one piece whose slug carried the old spelling. */
+const RENAMED_SLUG = {
+  from: "handmade-wooden-krishna-statue-wall-hanging-by-laxmi-wood-carvings-36",
+  to: "handmade-wooden-krishna-statue-wall-hanging-by-lakshmi-wood-carvings-36",
+};
+
+/** One-time: move that piece to its new address (next.config redirects the old one). */
+async function renameBrandSlug() {
+  const key = "content.brand-lakshmi-slug";
+  if (await prisma.setting.findUnique({ where: { key } })) return;
+  await prisma.$transaction(async (tx) => {
+    const moved = await tx.product.updateMany({
+      where: { slug: RENAMED_SLUG.from },
+      data: { slug: RENAMED_SLUG.to },
+    });
+    await tx.setting.create({ data: { key, value: { at: new Date().toISOString() } } });
+    console.log(`[catalogue] Moved ${moved.count} piece to the Lakshmi web address.`);
+  });
+}
+
 async function main() {
   await renameBrand();
+  await renameBrandSlug();
   await updateStats();
   await importCatalogue();
   await syncDesignMedia();
