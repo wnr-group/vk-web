@@ -41,6 +41,7 @@ export const DESIGN_SITE_MEDIA: Record<string, { file: string; rev: number }> = 
   aboutStep2: { file: "about/step-draw.webp", rev: 2 },
   aboutStep3: { file: "home/craft-carver.webp", rev: 2 },
   aboutStep4: { file: "about/step-finish.webp", rev: 2 },
+  contactWorkshop: { file: "home/craft-carver.webp", rev: 2 },
   homeFaq: { file: "home/faq-carver.webp", rev: 1 },
   homeInstagram1: { file: "home/ig-mandir.webp", rev: 1 },
   homeInstagram2: { file: "home/ig-apsara.webp", rev: 1 },

@@ -558,7 +558,6 @@ export const siteImages: Record<string, string> = {
   masteryBand: "carver.jpg",
   customOrderCta: "door.jpg",
   aboutStep1: "ply3.jpg",
-  contactWorkshop: "carver.jpg",
   customFurnished: "mandir.jpg",
   customSemi: "jali.jpg",
   customFree: "nameboard.jpg",

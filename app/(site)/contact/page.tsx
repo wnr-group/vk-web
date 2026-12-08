@@ -87,10 +87,10 @@ export default async function ContactPage({ searchParams }: PageProps<"/contact"
               <div className="relative h-[200px]">
                 <Image
                   src={images.contactWorkshop}
-                  alt="Our workshop"
+                  alt="A craftsman in the workshop hand-carving a wooden deity"
                   fill
                   sizes="360px"
-                  className="object-cover"
+                  className="object-cover object-[50%_30%]"
                 />
               </div>
             )}
