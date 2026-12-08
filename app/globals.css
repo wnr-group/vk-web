@@ -543,6 +543,19 @@
   color: #e0c592;
 }
 
+/* ---- Offers bar (home) ---- */
+@keyframes offers-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.offers-track {
+  animation: offers-scroll 45s linear infinite;
+}
+.offers-bar:hover .offers-track {
+  animation-play-state: paused;
+}
+
 /* ---- Home cards and icons ---- */
 @keyframes why-draw {
   from {

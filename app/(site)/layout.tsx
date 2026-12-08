@@ -1,6 +1,7 @@
 import { BackToTop } from "@/components/site/back-to-top";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
+import { OffersBar } from "@/components/site/offers-bar";
 import { RevealOnScroll } from "@/components/site/reveal-on-scroll";
 import { getSiteSettings } from "@/lib/services/settings";
 
@@ -15,6 +16,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         Skip to content
       </a>
       <RevealOnScroll />
+      <OffersBar phone={settings.contact.phoneDisplay} />
       <SiteHeader contact={settings.contact} logo={settings.images.headerLogo} />
       <main id="main" className="flex-1">
         {children}
