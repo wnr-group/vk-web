@@ -1,14 +1,16 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { changeOrderStatus, reopenOrder } from "@/lib/services/order-updates";
+import { cancelOrder, changeOrderStatus, reopenOrder, updateOrderPricing } from "@/lib/services/order-updates";
+import { sendEmail } from "@/lib/services/mailer";
 
 const db = vi.hoisted(() => ({
   order: { findUnique: vi.fn() },
-  orderEvent: { findFirst: vi.fn() },
+  orderEvent: { findFirst: vi.fn(), update: vi.fn() },
   $transaction: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ prisma: db }));
 vi.mock("@/lib/services/audit", () => ({ recordAudit: vi.fn() }));
+vi.mock("@/lib/services/mailer", () => ({ sendEmail: vi.fn() }));
 
 const actor = { type: "STAFF" as const, id: "staff" };
 const tx = {
@@ -24,7 +26,31 @@ beforeEach(() => {
   db.$transaction.mockImplementation((run) => run(tx));
   db.order.findUnique.mockResolvedValue({ id: "order", status: "CANCELLED", paymentStatus: "PAID" });
   tx.order.updateMany.mockResolvedValue({ count: 1 });
+  tx.orderEvent.create.mockResolvedValue({ id: "event" });
   tx.orderItem.findMany.mockResolvedValue([{ productId: "p", quantity: 2 }]);
+});
+
+it.each([true, false])("records cancellation email delivery when the mailer returns %s", async (sent) => {
+  db.order.findUnique.mockResolvedValue({
+    id: "order", status: "RECEIVED", paymentStatus: "NOT_ONLINE",
+    contactEmail: "buyer@example.com", contactName: "Buyer", title: "Table",
+    orderNo: "VK-1", trackingLinks: [],
+  });
+  vi.mocked(sendEmail).mockResolvedValue(sent);
+  expect(await cancelOrder("order", "Customer request", true, actor, "")).toEqual({ emailed: sent });
+  expect(sendEmail).toHaveBeenCalledOnce();
+  expect(tx.orderEvent.create.mock.calls[0][0].data.notifiedCustomer).toBeFalsy();
+  if (sent) expect(db.orderEvent.update).toHaveBeenCalledWith({
+    where: { id: "event" }, data: { notifiedCustomer: true },
+  });
+  else expect(db.orderEvent.update).not.toHaveBeenCalled();
+});
+
+it("preserves the checkout total when manual pricing is submitted for a paid order", async () => {
+  await expect(updateOrderPricing("order", {
+    quotedPrice: null, advanceReceived: null, promisedReadyDate: null,
+  }, actor)).rejects.toThrow("price is set by checkout");
+  expect(db.$transaction).not.toHaveBeenCalled();
 });
 
 it("rejects fulfillment of an online order awaiting payment", async () => {

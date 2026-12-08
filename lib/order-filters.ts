@@ -1,5 +1,7 @@
+import { parsePageNumber } from "@/lib/pagination";
 import type { ItemCategory, OrderStatus, PaymentStatus } from "@prisma/client";
 import { ORDER_STATUSES } from "@/lib/orders";
+import { parseCalendarDate } from "@/lib/dates";
 
 export const CATEGORY_FILTERS = {
   FURNISHED: "Furnished",
@@ -32,9 +34,7 @@ export type ParsedOrderFilters = {
 };
 
 function isoDate(value: string | undefined) {
-  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
-    ? value
-    : undefined;
+  return value && parseCalendarDate(value) ? value : undefined;
 }
 
 type Params = Record<string, string | string[] | undefined> | URLSearchParams;
@@ -71,7 +71,7 @@ export function parseOrderFilters(params: Params): ParsedOrderFilters {
     from: isoDate(read(params, "from")),
     to: isoDate(read(params, "to")),
     assigned: assignedFilter(read(params, "assigned")),
-    page: Math.max(1, Math.floor(Number(read(params, "page"))) || 1),
+    page: parsePageNumber(read(params, "page")),
   };
 }
 

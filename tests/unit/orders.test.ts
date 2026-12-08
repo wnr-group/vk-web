@@ -13,6 +13,7 @@ import {
 } from "@/lib/orders";
 import { isTrackingTokenShape, newTrackingToken } from "@/lib/token";
 import { adminOrderSchema, freeOrderSchema } from "@/lib/validation/order";
+import { dateField } from "@/lib/validation/fields";
 
 describe("order status changes", () => {
   it("allows moving forward and back between stages", () => {
@@ -35,6 +36,16 @@ describe("order status changes", () => {
 });
 
 describe("money and dates", () => {
+  it.each(["Infinity", "1e100", "2.5"])("handles an invalid page number %s", (page) => {
+    expect(parseOrderFilters({ page }).page).toBe(1);
+  });
+
+  it("rejects impossible dates without moving an order's deadline into another month", () => {
+    expect(dateField.safeParse("2026-02-29").success).toBe(false);
+    expect(parseOrderFilters({ from: "2026-02-31" }).from).toBeUndefined();
+    expect(dateField.parse("2028-02-29")?.toISOString()).toBe("2028-02-29T00:00:00.000Z");
+  });
+
   it("computes the balance due", () => {
     expect(balanceDue(18_500_000, 9_000_000)).toBe(9_500_000);
     expect(balanceDue(100, 500)).toBe(0);

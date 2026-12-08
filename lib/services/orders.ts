@@ -3,6 +3,7 @@ import { startOfIstMonth } from "@/lib/work";
 import type { ItemCategory, OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { orderConfirmation, orderToVk, type OrderEmailData } from "@/lib/emails/templates";
+import { MAX_PAISE } from "@/lib/format";
 import { formatSize, joinParts, ORDER_KIND_LABELS, splitCityPin } from "@/lib/orders";
 import { newTrackingToken } from "@/lib/token";
 import type { AdminOrderInput, FreeOrderInput } from "@/lib/validation/order";
@@ -204,6 +205,8 @@ export async function createAdminOrder(input: AdminOrderInput, actor: OrderActor
         select: { id: true, refNo: true, convertedOrderId: true },
       })
     : null;
+  if (input.enquiryRef && !enquiry)
+    throw new OrderActionError("The selected enquiry no longer exists.");
   if (enquiry?.convertedOrderId)
     throw new OrderActionError(`Enquiry ${enquiry.refNo} already has an order.`);
 
@@ -231,6 +234,8 @@ export async function createAdminOrder(input: AdminOrderInput, actor: OrderActor
     const polish = input.category === "SEMI_FURNISHED" ? (input.polish ?? false) : null;
     const { unitPrice, polishPrice } = priceFor(product, input.category, polish);
     const lineTotal = unitPrice == null ? null : (unitPrice + (polishPrice ?? 0)) * input.quantity;
+    if (lineTotal != null && lineTotal > MAX_PAISE)
+      throw new OrderActionError("The line total is too large. Split the quantity into separate orders.");
     computedTotal = lineTotal;
     title = `${product.name}${input.quantity > 1 ? ` × ${input.quantity}` : ""}`;
     item = {
@@ -248,6 +253,8 @@ export async function createAdminOrder(input: AdminOrderInput, actor: OrderActor
   }
 
   const quotedPrice = input.quotedPrice ?? computedTotal;
+  if (quotedPrice != null && (input.advanceReceived ?? 0) > quotedPrice)
+    throw new OrderActionError("Advance can't be more than the order price.");
   const kind = input.category === "FREE" ? "FREE_ORDER" : "CATALOG";
   const source = enquiry ? "ENQUIRY" : input.source;
 
@@ -292,11 +299,13 @@ export async function createAdminOrder(input: AdminOrderInput, actor: OrderActor
         { toStatus: input.status },
       ),
     });
-    if (enquiry)
-      await tx.enquiry.update({
-        where: { id: enquiry.id },
+    if (enquiry) {
+      const linked = await tx.enquiry.updateMany({
+        where: { id: enquiry.id, convertedOrderId: null },
         data: { convertedOrderId: created.id },
       });
+      if (!linked.count) throw new OrderActionError(`Enquiry ${enquiry.refNo} already has an order.`);
+    }
     await recordAudit(
       {
         actorType: actor.type,
@@ -380,7 +389,7 @@ export function orderSearchWhere({
         : {},
       category ? { items: { some: { category } } } : {},
       payment ? { paymentStatus: payment } : {},
-      created ? { createdAt: created } : {},
+      created ? (payment === "PAID" ? { paidAt: created } : { createdAt: created }) : {},
       assigned === "unassigned"
         ? { workItems: { none: {} } }
         : assigned
@@ -438,7 +447,6 @@ export async function exportOrders(filters: OrderListFilters) {
     where,
     include: listInclude,
     orderBy: { createdAt: "desc" },
-    take: 5000,
   });
 }
 

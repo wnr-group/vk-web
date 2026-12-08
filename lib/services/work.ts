@@ -12,6 +12,13 @@ import { auditActor, eventData, OrderActionError, type OrderActor } from "./orde
 
 const OPEN_ORDER: Prisma.WorkItemWhereInput = { order: { status: { not: "CANCELLED" } } };
 
+async function lockOpenOrder(tx: Prisma.TransactionClient, orderId: string) {
+  const open = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM orders WHERE id = ${orderId} AND status <> 'CANCELLED' FOR SHARE`;
+  if (!open.length)
+    throw new OrderActionError("This order is missing or cancelled. Refresh before changing its work.");
+}
+
 export async function listActiveEmployees() {
   return prisma.user.findMany({
     where: { role: "EMPLOYEE", status: "ACTIVE" },
@@ -64,15 +71,9 @@ export async function listOrderWork(orderId: string) {
 }
 
 export async function allocateWork(orderId: string, input: WorkItemInput, actor: OrderActor) {
-  const order = await prisma.order.findUnique({
-    where: { id: orderId },
-    select: { id: true, status: true },
-  });
-  if (!order) throw new OrderActionError("This order no longer exists.");
-  if (order.status === "CANCELLED")
-    throw new OrderActionError("This order is cancelled. Reopen it first.");
   const employee = await activeEmployee(input.assigneeId);
   await prisma.$transaction(async (tx) => {
+    await lockOpenOrder(tx, orderId);
     const sortOrder = await tx.workItem.count({ where: { orderId } });
     const item = await tx.workItem.create({
       data: { ...input, orderId, sortOrder, allocatedById: actor.id ?? null },
@@ -135,7 +136,12 @@ export async function updateWorkItem(id: string, input: WorkItemInput, actor: Or
       ? { name: item.assignee.name }
       : await activeEmployee(input.assigneeId);
   await prisma.$transaction(async (tx) => {
-    await tx.workItem.update({ where: { id }, data: input });
+    await lockOpenOrder(tx, item.orderId);
+    const changed = await tx.workItem.updateMany({
+      where: { id, updatedAt: item.updatedAt },
+      data: input,
+    });
+    if (!changed.count) throw new OrderActionError("This job changed. Refresh before updating it.");
     const message =
       item.assigneeId !== input.assigneeId
         ? `Reassigned “${input.title}” from ${item.assignee.name} to ${employee.name}`
@@ -166,6 +172,7 @@ export async function removeWorkItem(id: string, actor: OrderActor) {
   if (item.status !== "NOT_STARTED")
     throw new OrderActionError("Only jobs that haven't started can be removed.");
   await prisma.$transaction(async (tx) => {
+    await lockOpenOrder(tx, item.orderId);
     const allotted = await tx.workUpdate.findFirst({
       where: { workItemId: id },
       orderBy: { createdAt: "asc" },
@@ -174,6 +181,7 @@ export async function removeWorkItem(id: string, actor: OrderActor) {
     const removed = await tx.workItem.deleteMany({
       where: {
         id,
+        updatedAt: item.updatedAt,
         status: "NOT_STARTED",
         startedAt: null,
         updates: { none: allotted ? { id: { not: allotted.id } } : {} },
@@ -259,7 +267,6 @@ export async function listMyWork(
         tab === "completed"
           ? [{ completedAt: "desc" }]
           : [{ dueDate: { sort: "asc", nulls: "last" } }, { createdAt: "asc" }],
-      take: 200,
     }),
     prisma.workItem.groupBy({ by: ["status"], where: { AND: [base, search] }, _count: true }),
     prisma.workItem.findMany({
@@ -333,12 +340,20 @@ export async function saveWorkUpdate(
   const files = await verifyOrderFiles(input.files);
   const now = new Date();
   const actor: OrderActor = { type: "STAFF", id: staff.id, name: staff.name };
-  const firstCompletion =
-    statusChanged &&
-    input.status === "COMPLETED" &&
-    (await prisma.workUpdate.count({ where: { workItemId: id, status: "COMPLETED" } })) === 0;
-
-  await prisma.$transaction(async (tx) => {
+  const firstCompletion = await prisma.$transaction(async (tx) => {
+    await lockOpenOrder(tx, item.order.id);
+    const changed = await tx.workItem.updateMany({
+      where: { id, assigneeId: staff.id, updatedAt: item.updatedAt, status: item.status },
+      data: {
+        status: input.status,
+        startedAt: input.status === "NOT_STARTED" ? null : !item.startedAt ? now : undefined,
+        completedAt: input.status === "COMPLETED" ? (item.completedAt ?? now) : null,
+      },
+    });
+    if (!changed.count) throw new OrderActionError("This job changed. Refresh before updating it.");
+    const completingFirstTime =
+      statusChanged && input.status === "COMPLETED" &&
+      (await tx.workUpdate.count({ where: { workItemId: id, status: "COMPLETED" } })) === 0;
     const update = await tx.workUpdate.create({
       data: {
         workItemId: id,
@@ -359,14 +374,6 @@ export async function saveWorkUpdate(
         })),
       });
     }
-    await tx.workItem.update({
-      where: { id },
-      data: {
-        status: input.status,
-        startedAt: input.status === "NOT_STARTED" ? null : !item.startedAt ? now : undefined,
-        completedAt: input.status === "COMPLETED" ? (item.completedAt ?? now) : null,
-      },
-    });
     const message = !statusChanged
       ? `${staff.name} added a ${files.length ? "photo" : "note"} on “${item.title}”`
       : input.status === "COMPLETED"
@@ -389,6 +396,7 @@ export async function saveWorkUpdate(
       },
       tx,
     );
+    return completingFirstTime;
   });
 
   if (firstCompletion)

@@ -1,3 +1,4 @@
+import { parsePageNumber } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EnquiriesTab } from "@/components/admin/enquiries-tab";
@@ -71,7 +72,7 @@ export default async function QuotesPage({ searchParams }: PageProps<"/admin/quo
             q={q}
             statusParam={typeof sp.status === "string" ? sp.status : undefined}
             rangeParam={typeof sp.range === "string" ? sp.range : undefined}
-            page={Math.max(1, Math.floor(Number(sp.page)) || 1)}
+            page={parsePageNumber(sp.page)}
           />
         )}
       </PageBody>

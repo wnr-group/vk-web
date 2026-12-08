@@ -9,6 +9,7 @@ import {
   ORDER_STATUS_DESCRIPTIONS,
   ORDER_STATUS_LABELS,
 } from "@/lib/orders";
+import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { reserveAgain, restock } from "./shop";
 import { sendEmail } from "./mailer";
@@ -36,7 +37,7 @@ export async function changeOrderStatus(
   const now = new Date();
   const willEmail = notify && Boolean(order.contactEmail);
   const beforeShipping = !["SHIPPED", "DELIVERED"].includes(to);
-  await prisma.$transaction(async (tx) => {
+  const statusEvent = await prisma.$transaction(async (tx) => {
     const changed = await tx.order.updateMany({
       where: { id: order.id, status: order.status, paymentStatus: order.paymentStatus },
       data: {
@@ -49,13 +50,13 @@ export async function changeOrderStatus(
     });
     if (changed.count === 0)
       throw new OrderActionError("Someone else just changed this order. Refresh and try again.");
-    await tx.orderEvent.create({
+    const event = await tx.orderEvent.create({
       data: eventData(
         order.id,
         "STATUS_CHANGED",
-        `Status changed to ${ORDER_STATUS_LABELS[to]}${willEmail ? "; customer emailed" : ""}`,
+        `Status changed to ${ORDER_STATUS_LABELS[to]}`,
         actor,
-        { fromStatus: order.status, toStatus: to, notifiedCustomer: willEmail },
+        { fromStatus: order.status, toStatus: to },
       ),
     });
     await recordAudit(
@@ -70,27 +71,36 @@ export async function changeOrderStatus(
       },
       tx,
     );
+    return event;
   });
+  let emailed = false;
   if (willEmail) {
-    await sendEmail({
-      to: order.contactEmail,
-      email: orderStatusUpdate({
-        orderNo: order.orderNo,
-        name: order.contactName,
-        title: order.title,
-        statusLabel: ORDER_STATUS_LABELS[to],
-        statusDescription: ORDER_STATUS_DESCRIPTIONS[to],
-        note:
-          to === "SHIPPED" && order.courierName
-            ? `Courier: ${order.courierName}${order.trackingNumber ? ` · Tracking no. ${order.trackingNumber}` : ""}`
-            : null,
-        trackingUrl: activeLinkUrl(order, origin),
-      }),
-      template: "order-status",
-      related: { type: "order", id: order.id },
+    await afterCommit("order status email", async () => {
+      emailed = await sendEmail({
+        to: order.contactEmail,
+        email: orderStatusUpdate({
+          orderNo: order.orderNo,
+          name: order.contactName,
+          title: order.title,
+          statusLabel: ORDER_STATUS_LABELS[to],
+          statusDescription: ORDER_STATUS_DESCRIPTIONS[to],
+          note:
+            to === "SHIPPED" && order.courierName
+              ? `Courier: ${order.courierName}${order.trackingNumber ? ` · Tracking no. ${order.trackingNumber}` : ""}`
+              : null,
+          trackingUrl: activeLinkUrl(order, origin),
+        }),
+        template: "order-status",
+        related: { type: "order", id: order.id },
+      });
+      if (emailed)
+        await prisma.orderEvent.update({
+          where: { id: statusEvent.id },
+          data: { notifiedCustomer: true },
+        });
     });
   }
-  return { emailed: willEmail };
+  return { emailed };
 }
 
 export async function cancelOrder(
@@ -110,7 +120,7 @@ export async function cancelOrder(
     );
   const willEmail = notify && Boolean(order.contactEmail);
   const unpaidCheckout = order.paymentStatus === "PENDING";
-  await prisma.$transaction(async (tx) => {
+  const statusEvent = await prisma.$transaction(async (tx) => {
     const changed = await tx.order.updateMany({
       where: { id: order.id, status: order.status, paymentStatus: order.paymentStatus },
       data: {
@@ -130,11 +140,10 @@ export async function cancelOrder(
         data: { status: "FAILED", failureReason: `Cancelled by VK: ${reason}` },
       });
     }
-    await tx.orderEvent.create({
+    const event = await tx.orderEvent.create({
       data: eventData(order.id, "CANCELLED", `Order cancelled: ${reason}`, actor, {
         fromStatus: order.status,
         toStatus: "CANCELLED",
-        notifiedCustomer: willEmail,
       }),
     });
     await recordAudit(
@@ -149,23 +158,33 @@ export async function cancelOrder(
       },
       tx,
     );
+    return event;
   });
+  let emailed = false;
   if (willEmail) {
-    await sendEmail({
-      to: order.contactEmail,
-      email: orderStatusUpdate({
-        orderNo: order.orderNo,
-        name: order.contactName,
-        title: order.title,
-        statusLabel: "Cancelled",
-        statusDescription: ORDER_STATUS_DESCRIPTIONS.CANCELLED,
-        note: reason,
-        trackingUrl: activeLinkUrl(order, origin),
-      }),
-      template: "order-status",
-      related: { type: "order", id: order.id },
+    await afterCommit("order status email", async () => {
+      emailed = await sendEmail({
+        to: order.contactEmail,
+        email: orderStatusUpdate({
+          orderNo: order.orderNo,
+          name: order.contactName,
+          title: order.title,
+          statusLabel: "Cancelled",
+          statusDescription: ORDER_STATUS_DESCRIPTIONS.CANCELLED,
+          note: reason,
+          trackingUrl: activeLinkUrl(order, origin),
+        }),
+        template: "order-status",
+        related: { type: "order", id: order.id },
+      });
+      if (emailed)
+        await prisma.orderEvent.update({
+          where: { id: statusEvent.id },
+          data: { notifiedCustomer: true },
+        });
     });
   }
+  return { emailed };
 }
 
 export async function reopenOrder(orderId: string, actor: OrderActor) {
@@ -224,6 +243,10 @@ export async function updateOrderPricing(
 ) {
   const order = await loadForUpdate(orderId);
   const advance = input.advanceReceived ?? 0;
+  if (order.paymentStatus !== "NOT_ONLINE" || order.kind === "WHOLESALE")
+    throw new OrderActionError("This order's price is set by checkout or its wholesale quote.");
+  if (input.quotedPrice == null && order.subtotal > 0 && advance > order.subtotal)
+    throw new OrderActionError("Advance can't be more than the order price.");
   const changes = [
     order.quotedPrice !== input.quotedPrice
       ? `quoted ${input.quotedPrice == null ? "cleared" : formatRupees(input.quotedPrice)}`
@@ -349,10 +372,12 @@ export async function addOrderFiles(
   actor: OrderActor,
 ) {
   const order = await loadForUpdate(orderId);
-  const existing = await prisma.attachment.count({ where: { orderId } });
-  if (existing + files.length > 20) throw new OrderActionError("An order can have up to 20 files.");
   const verified = await verifyOrderFiles(files);
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+    const existing = await tx.attachment.count({ where: { orderId } });
+    if (existing + verified.length > 20)
+      throw new OrderActionError("An order can have up to 20 files.");
     await createAttachments(tx, order.id, verified, actor);
     await tx.orderEvent.create({
       data: eventData(

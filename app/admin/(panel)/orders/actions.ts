@@ -129,7 +129,8 @@ export async function changeStatusAction(
     refresh(orderNo);
     return success(
       { emailed },
-      emailed ? "Status updated and the customer was emailed." : "Status updated.",
+      emailed ? "Status updated and the customer was emailed."
+        : parsed.data.notify ? "Status updated. The customer email was not sent." : "Status updated.",
     );
   });
 }
@@ -215,9 +216,10 @@ export async function cancelOrderAction(
       notify: checked(form, "notify"),
     });
     if (!parsed.success) return failure(parsed.error.issues[0]?.message ?? "Give a short reason.");
-    await cancelOrder(orderId, parsed.data.reason, parsed.data.notify, actor, await siteOrigin());
+    const { emailed } = await cancelOrder(orderId, parsed.data.reason, parsed.data.notify, actor, await siteOrigin());
     refresh(orderNo);
-    return success(undefined, "Order cancelled.");
+    return success(undefined, parsed.data.notify && !emailed
+      ? "Order cancelled. The customer email was not sent." : "Order cancelled.");
   });
 }
 

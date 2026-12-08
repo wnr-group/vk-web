@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseCalendarDate } from "@/lib/dates";
 import { MAX_ORDER_FILES, ORDER_FILE_KEY } from "@/lib/files";
 import { parseRupees } from "@/lib/format";
 
@@ -39,11 +40,12 @@ export const dateField = z
   .trim()
   .transform((v, ctx) => {
     if (!v) return null;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`))) {
+    const date = parseCalendarDate(v);
+    if (!date) {
       ctx.addIssue({ code: "custom", message: "Choose a valid date" });
       return z.NEVER;
     }
-    return new Date(`${v}T00:00:00Z`);
+    return date;
   });
 
 export const money = (label: string) =>

@@ -53,7 +53,7 @@ export async function getDashboard(now = new Date()) {
     prisma.quoteRequest.count({ where: { status: "NEW" } }),
     prisma.wholesaleBuyer.count({ where: { status: "PENDING" } }),
     prisma.order.aggregate({
-      where: { paymentStatus: "PAID", createdAt: { gte: monthStart } },
+      where: { paymentStatus: "PAID", paidAt: { gte: monthStart } },
       _sum: { total: true },
       _count: true,
     }),

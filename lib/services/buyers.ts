@@ -239,7 +239,7 @@ export async function touchBuyer(id: string, lastActiveAt: Date | null) {
 
 export type BuyerFilters = { q?: string; status?: BuyerStatus };
 
-export async function listBuyers({ q, status }: BuyerFilters) {
+export async function listBuyers({ q, status }: BuyerFilters, scope: "list" | "export" = "list") {
   const search: Prisma.WholesaleBuyerWhereInput = q
     ? {
         OR: [
@@ -256,13 +256,13 @@ export async function listBuyers({ q, status }: BuyerFilters) {
   };
   const [pending, rows, counts] = await Promise.all([
     prisma.wholesaleBuyer.findMany({
-      where: { status: "PENDING" },
+      where: { ...search, status: "PENDING" },
       orderBy: { createdAt: "asc" },
     }),
     prisma.wholesaleBuyer.findMany({
       where: tableWhere,
       orderBy: [{ lastActiveAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
-      take: 200,
+      take: scope === "export" ? undefined : 200,
     }),
     prisma.wholesaleBuyer.groupBy({ by: ["status"], where: search, _count: true }),
   ]);
@@ -295,6 +295,7 @@ export async function listBuyers({ q, status }: BuyerFilters) {
   return {
     pending: pending.map((b) => ({
       ...b,
+      ...(stats.get(b.id) ?? { quotes: 0, won: 0 }),
       interestNames: b.interests.map((s) => names.get(s) ?? s),
     })),
     rows: rows.map((b) => ({ ...b, ...(stats.get(b.id) ?? { quotes: 0, won: 0 }) })),

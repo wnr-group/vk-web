@@ -27,6 +27,5 @@ export function exportSubscribers() {
   return prisma.newsletterSubscriber.findMany({
     where: { unsubscribedAt: null },
     orderBy: { createdAt: "desc" },
-    take: 20_000,
   });
 }

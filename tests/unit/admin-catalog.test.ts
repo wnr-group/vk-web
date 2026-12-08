@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sniffImage } from "@/lib/files";
-import { parseRupees } from "@/lib/format";
+import { formatRupees, parseRupees } from "@/lib/format";
 import { isValidSlug, slugify } from "@/lib/slug";
 import { productSchema } from "@/lib/validation/product";
 
@@ -52,6 +52,16 @@ describe("slugify", () => {
 });
 
 describe("parseRupees", () => {
+  it("keeps displayed fractional prices consistent with the amount charged", () => {
+    expect(formatRupees(9_950)).toBe("₹99.50");
+    expect(formatRupees(10_000)).toBe("₹100");
+  });
+
+  it("rejects prices that exceed the database's paise limit", () => {
+    expect(parseRupees("21474836.47")).toBe(2_147_483_647);
+    expect(parseRupees("21474836.48")).toBe("invalid");
+  });
+
   it("accepts Indian formatted amounts and stores paise", () => {
     expect(parseRupees("1,45,000")).toBe(14_500_000);
     expect(parseRupees("₹ 38,500")).toBe(3_850_000);

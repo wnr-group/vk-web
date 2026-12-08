@@ -1,3 +1,4 @@
+import { parsePageNumber } from "@/lib/pagination";
 import type { Metadata } from "next";
 import { EmptyState, PageBody, PageHeader, Pagination } from "@/components/admin/ui";
 import { buttonClass } from "@/components/ui/button";
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Newsletter" };
 
 export default async function NewsletterPage({ searchParams }: PageProps<"/admin/newsletter">) {
   await requireAdminPage();
-  const page = Math.max(1, Math.floor(Number((await searchParams).page)) || 1);
+  const page = parsePageNumber((await searchParams).page);
   const { items, total, pageCount } = await listSubscribers(page);
   return (
     <>

@@ -32,18 +32,25 @@ export async function getSubmittedOrder(token: string) {
 }
 
 export async function setTrackingLinkActive(orderId: string, active: boolean, actor: OrderActor) {
-  const order = await loadForUpdate(orderId);
-  const link = order.trackingLinks[0];
-  if (!link) throw new OrderActionError("This order has no tracking link yet. Regenerate one.");
-  if (link.isActive === active) return;
   await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+    const link = await tx.trackingLink.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: "desc" },
+    });
+    if (!link) throw new OrderActionError("This order has no tracking link yet. Regenerate one.");
+    await tx.trackingLink.updateMany({
+      where: { orderId, id: { not: link.id }, isActive: true },
+      data: { isActive: false, revokedAt: new Date() },
+    });
+    if (link.isActive === active) return;
     await tx.trackingLink.update({
       where: { id: link.id },
       data: { isActive: active, revokedAt: active ? null : new Date() },
     });
     await tx.orderEvent.create({
       data: eventData(
-        order.id,
+        orderId,
         active ? "LINK_ENABLED" : "LINK_DISABLED",
         active ? "Private link switched on" : "Private link switched off",
         actor,
@@ -53,7 +60,7 @@ export async function setTrackingLinkActive(orderId: string, active: boolean, ac
       {
         ...auditActor(actor),
         entity: "order",
-        entityId: order.id,
+        entityId: orderId,
         action: active ? "link-enabled" : "link-disabled",
         before: { linkId: link.id, isActive: link.isActive },
         after: { linkId: link.id, isActive: active },
@@ -64,17 +71,24 @@ export async function setTrackingLinkActive(orderId: string, active: boolean, ac
 }
 
 export async function regenerateTrackingLink(orderId: string, actor: OrderActor) {
-  const order = await loadForUpdate(orderId);
   const token = newTrackingToken();
   await prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`;
+    if (!locked.length) throw new OrderActionError("This order no longer exists.");
+    const previous = await tx.trackingLink.findFirst({
+      where: { orderId },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    });
+    const createdAt = new Date(Math.max(Date.now(), (previous?.createdAt.getTime() ?? 0) + 1));
     await tx.trackingLink.updateMany({
-      where: { orderId: order.id, isActive: true },
+      where: { orderId, isActive: true },
       data: { isActive: false, revokedAt: new Date() },
     });
-    const link = await tx.trackingLink.create({ data: { orderId: order.id, token } });
+    const link = await tx.trackingLink.create({ data: { orderId, token, createdAt } });
     await tx.orderEvent.create({
       data: eventData(
-        order.id,
+        orderId,
         "LINK_REGENERATED",
         "New private link created; the old link stopped working",
         actor,
@@ -84,7 +98,7 @@ export async function regenerateTrackingLink(orderId: string, actor: OrderActor)
       {
         ...auditActor(actor),
         entity: "order",
-        entityId: order.id,
+        entityId: orderId,
         action: "link-regenerated",
         after: { linkId: link.id },
       },
@@ -100,7 +114,7 @@ export async function emailTrackingLink(orderId: string, actor: OrderActor, orig
     throw new OrderActionError("This order has no email address. Send the link on WhatsApp.");
   const url = activeLinkUrl(order, origin);
   if (!url) throw new OrderActionError("The private link is switched off. Switch it on first.");
-  await sendEmail({
+  const sent = await sendEmail({
     to: order.contactEmail,
     email: trackingLinkEmail({
       orderNo: order.orderNo,
@@ -111,6 +125,7 @@ export async function emailTrackingLink(orderId: string, actor: OrderActor, orig
     template: "tracking-link",
     related: { type: "order", id: order.id },
   });
+  if (!sent) throw new OrderActionError("The link email could not be sent. Check the notification log.");
   await prisma.$transaction(async (tx) => {
     await tx.orderEvent.create({
       data: eventData(
@@ -141,8 +156,9 @@ export async function requestTrackingLink(orderNo: string, phone: string, origin
   if (!order || !phonesMatch(order.contactPhone, phone)) return;
   const url = activeLinkUrl(order, origin);
   const related = { type: "order", id: order.id };
+  let emailed = false;
   if (url && order.contactEmail) {
-    await sendEmail({
+    emailed = await sendEmail({
       to: order.contactEmail,
       email: trackingLinkEmail({
         orderNo: order.orderNo,
@@ -153,7 +169,8 @@ export async function requestTrackingLink(orderNo: string, phone: string, origin
       template: "tracking-link-resend",
       related,
     });
-  } else {
+  }
+  if (!emailed) {
     await sendEmail({
       to: await adminNotifyEmails(),
       email: linkRequestToVk({
@@ -170,7 +187,7 @@ export async function requestTrackingLink(orderNo: string, phone: string, origin
     data: eventData(
       order.id,
       "LINK_REQUESTED",
-      url && order.contactEmail
+      emailed
         ? "Customer asked for the link again; emailed automatically"
         : "Customer asked for the link again; please send it on WhatsApp",
       { type: "PUBLIC", name: order.contactName },

@@ -1,5 +1,12 @@
 const TZ = "Asia/Kolkata";
 
+export function parseCalendarDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return null;
+  return date;
+}
+
 const dayFmt = new Intl.DateTimeFormat("en-IN", {
   timeZone: TZ,
   year: "numeric",

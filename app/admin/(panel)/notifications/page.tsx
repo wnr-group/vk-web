@@ -1,3 +1,4 @@
+import { parsePageNumber } from "@/lib/pagination";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ResendButton } from "@/components/admin/resend-button";
@@ -35,7 +36,7 @@ export default async function NotificationsPage({
   const sp = await searchParams;
   const status = STATUSES.find((s) => s === sp.status);
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
+  const page = parsePageNumber(sp.page);
   const result = await listNotifications({ status, q: q || undefined, page });
   const all = STATUSES.reduce((n, s) => n + (result.byStatus[s] ?? 0), 0);
   const href = (overrides: { status?: string; page?: number }) => {

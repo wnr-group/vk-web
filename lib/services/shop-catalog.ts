@@ -106,7 +106,7 @@ function orderFor(sort: ShopSort, channel: ShopChannel): Prisma.ProductOrderByWi
 
 export async function listShopProducts(
   channel: ShopChannel,
-  { category, sort }: { category?: string; sort: ShopSort },
+  { category, sort, page = 1 }: { category?: string; sort: ShopSort; page?: number },
 ) {
   "use cache";
   cacheTag("catalog");
@@ -115,13 +115,7 @@ export async function listShopProducts(
   const where: Prisma.ProductWhereInput = {
     AND: [base, category ? { category: { slug: category } } : {}],
   };
-  const [rows, grouped, categories] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      select: cardSelect,
-      orderBy: orderFor(sort, channel),
-      take: 120,
-    }),
+  const [grouped, categories] = await Promise.all([
     prisma.product.groupBy({ by: ["categoryId"], where: base, _count: true }),
     prisma.category.findMany({
       where: { isActive: true },
@@ -130,9 +124,24 @@ export async function listShopProducts(
     }),
   ]);
   const counts = new Map(grouped.map((g) => [g.categoryId, g._count]));
+  const total = grouped.reduce((n, g) => n + g._count, 0);
+  const categoryId = categories.find((c) => c.slug === category)?.id;
+  const matching = category ? (counts.get(categoryId ?? "") ?? 0) : total;
+  const pageSize = 120;
+  const pageCount = Math.max(1, Math.ceil(matching / pageSize));
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
+  const rows = await prisma.product.findMany({
+    where,
+    select: cardSelect,
+    orderBy: [...orderFor(sort, channel), { id: "asc" }],
+    skip: (current - 1) * pageSize,
+    take: pageSize,
+  });
   return {
+    pageCount,
+    current,
     items: rows.map((r) => toCard(r, channel)),
-    total: grouped.reduce((n, g) => n + g._count, 0),
+    total,
     categories: categories.map((c) => ({
       name: c.name,
       slug: c.slug,

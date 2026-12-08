@@ -32,13 +32,13 @@ export async function consumeResetToken(
   });
   if (!record || record.ownerType !== ownerType || record.usedAt || record.expiresAt < new Date())
     return false;
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     const used = await tx.passwordResetToken.updateMany({
-      where: { id: record.id, usedAt: null },
+      where: { id: record.id, usedAt: null, expiresAt: { gt: new Date() } },
       data: { usedAt: new Date() },
     });
-    if (used.count === 0) return;
+    if (used.count === 0) return false;
     await apply(tx, record.ownerId);
+    return true;
   });
-  return true;
 }

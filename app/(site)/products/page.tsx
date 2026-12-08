@@ -1,3 +1,4 @@
+import { parsePageNumber } from "@/lib/pagination";
 import clsx from "clsx";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -51,8 +52,8 @@ async function Catalogue({ searchParams }: { searchParams: Promise<Params> }) {
   const category = one(sp.category);
   const q = one(sp.q)?.trim() || undefined;
   const sortParam = one(sp.sort);
-  const sort: SortKey = sortParam && sortParam in SORTS ? (sortParam as SortKey) : "featured";
-  const page = Math.max(1, Number(one(sp.page)) || 1);
+  const sort: SortKey = sortParam && Object.hasOwn(SORTS, sortParam) ? (sortParam as SortKey) : "featured";
+  const page = parsePageNumber(one(sp.page));
 
   const groups = await listCollectionGroups();
   const owner = collection

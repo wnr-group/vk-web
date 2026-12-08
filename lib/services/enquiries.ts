@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { startOfIstWeek } from "@/lib/work";
 import { enquiryConfirmation, enquiryToVk, type EnquiryEmailData } from "@/lib/emails/templates";
 import { ENQUIRY_TYPES, type EnquiryInput } from "@/lib/validation/enquiry";
+import { afterCommit } from "./after-commit";
 import { recordAudit } from "./audit";
 import { nextNumber } from "./counter";
 import { adminNotifyEmails, sendEmail } from "./mailer";
@@ -56,18 +57,22 @@ export async function createEnquiry(input: EnquiryInput, origin: string) {
   };
   const related = { type: "enquiry", id: enquiry.id };
   await Promise.all([
-    sendEmail({
-      to: await adminNotifyEmails(),
-      email: enquiryToVk(data),
-      template: "enquiry-to-vk",
-      related,
-    }),
-    sendEmail({
-      to: enquiry.email,
-      email: enquiryConfirmation(data),
-      template: "enquiry-confirmation",
-      related,
-    }),
+    afterCommit("enquiry notification to staff", async () =>
+      sendEmail({
+        to: await adminNotifyEmails(),
+        email: enquiryToVk(data),
+        template: "enquiry-to-vk",
+        related,
+      }),
+    ),
+    afterCommit("enquiry confirmation", () =>
+      sendEmail({
+        to: enquiry.email,
+        email: enquiryConfirmation(data),
+        template: "enquiry-confirmation",
+        related,
+      }),
+    ),
   ]);
 
   return enquiry;
@@ -124,7 +129,6 @@ export function exportEnquiries({
   return prisma.enquiry.findMany({
     where: { AND: [enquirySearch(q), enquirySince(range), status ? { status } : {}] },
     orderBy: { createdAt: "desc" },
-    take: 5000,
   });
 }
 

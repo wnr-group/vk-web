@@ -15,8 +15,8 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const q = params.get("q")?.trim().slice(0, 80) || undefined;
   const status = STATUSES.find((s) => s === params.get("status")) as BuyerStatus | undefined;
-  const { pending, rows } = await listBuyers({ q, status });
-  const list = [...(status ? [] : pending.map((b) => ({ ...b, quotes: 0, won: 0 }))), ...rows];
+  const { pending, rows } = await listBuyers({ q, status }, "export");
+  const list = status ? rows : [...pending, ...rows];
   const csv = toCsv(
     [
       "Business",

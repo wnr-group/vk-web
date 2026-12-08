@@ -165,10 +165,10 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
           <select
             name="range"
             defaultValue={filters.range ?? ""}
-            aria-label="Date range"
+            aria-label={filters.payment === "PAID" ? "Payment date range" : "Order creation date range"}
             className={selectClass}
           >
-            <option value="">Any time</option>
+            <option value="">{filters.payment === "PAID" ? "Any payment date" : "Any time"}</option>
             {Object.entries(RANGE_FILTERS).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}

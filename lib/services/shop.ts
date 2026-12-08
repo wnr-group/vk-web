@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/db";
 import { orderPaidToVk, orderReceipt } from "@/lib/emails/templates";
-import { formatRupees } from "@/lib/format";
+import { formatRupees, MAX_PAISE } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import {
   activeProvider,
@@ -210,6 +210,8 @@ export async function startCheckout(lines: CartLine[], input: CheckoutInput) {
     throw new OrderActionError("Pick-up is not available right now.");
   const shippingFee = shippingFor(cart.subtotal, input.delivery, settings);
   const total = cart.subtotal + shippingFee;
+  if (total > MAX_PAISE)
+    throw new OrderActionError("The order total is too large. Split the items into separate orders.");
   const tax = new Map(
     (
       await prisma.product.findMany({

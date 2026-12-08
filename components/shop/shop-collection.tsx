@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AutoSubmitForm, AutoSubmitSelect } from "@/components/site/auto-submit";
+import { Pagination } from "@/components/admin/ui";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -22,10 +23,12 @@ function tabClass(active: boolean) {
 
 export async function ShopCollection({
   channel,
+  page,
   category,
   sort,
 }: {
   channel: ShopChannel;
+  page: number;
   category?: string;
   sort: ShopSort;
 }) {
@@ -38,9 +41,10 @@ export async function ShopCollection({
     tag: text[`collection.${style.key}.tag`],
   };
   const base = CHANNEL_PATHS[channel];
-  const { items, total, categories } = await listShopProducts(channel, { category, sort });
-  const href = (cat?: string) => {
+  const { items, total, categories, current, pageCount } = await listShopProducts(channel, { category, sort, page });
+  const href = (cat?: string, nextPage = 1) => {
     const params = new URLSearchParams();
+    if (nextPage > 1) params.set("page", String(nextPage));
     if (cat) params.set("category", cat);
     if (sort !== "featured") params.set("sort", sort);
     const s = params.toString();
@@ -214,6 +218,7 @@ export async function ShopCollection({
             })}
           </div>
         )}
+        <Pagination page={current} pageCount={pageCount} href={(n) => href(category, n)} />
       </Container>
     </>
   );

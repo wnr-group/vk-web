@@ -1,7 +1,9 @@
+export const MAX_PAISE = 2_147_483_647; // PostgreSQL integer columns
+
 const rupees = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 export function formatRupees(paise: number) {
-  return `₹${rupees.format(Math.round(paise / 100))}`;
+  return paise % 100 === 0 ? `₹${rupees.format(paise / 100)}` : formatRupeesExact(paise);
 }
 
 const exactRupees = new Intl.NumberFormat("en-IN", {
@@ -25,8 +27,8 @@ export function parseRupees(input: string): number | null | "invalid" {
   const cleaned = input.replace(/[₹,\s]/g, "").replace(/^rs\.?/i, "");
   if (!cleaned) return null;
   if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return "invalid";
-  const value = Number(cleaned);
-  return value > 100_000_000 ? "invalid" : rupeesToPaise(value);
+  const paise = rupeesToPaise(Number(cleaned));
+  return paise > MAX_PAISE ? "invalid" : paise;
 }
 
 export function formatRupeesCompact(paise: number) {

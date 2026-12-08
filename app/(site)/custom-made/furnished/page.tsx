@@ -1,3 +1,4 @@
+import { parsePageNumber } from "@/lib/pagination";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ShopCollection } from "@/components/shop/shop-collection";
@@ -28,5 +29,7 @@ async function Collection({
     typeof sp.category === "string" && /^[a-z0-9-]{1,60}$/.test(sp.category)
       ? sp.category
       : undefined;
-  return <ShopCollection channel="FURNISHED" category={category} sort={sort} />;
+  return (
+    <ShopCollection channel="FURNISHED" category={category} sort={sort} page={parsePageNumber(sp.page)} />
+  );
 }
