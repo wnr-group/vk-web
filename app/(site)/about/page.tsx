@@ -55,21 +55,26 @@ export default async function AboutPage() {
             </ButtonLink>
           </div>
         </div>
-        <div
-          className="rv relative h-[300px] min-w-0 flex-[1_1_420px] overflow-hidden rounded-xl sm:h-[420px]"
+        <figure
+          className="rv m-0 flex min-w-0 flex-[1_1_420px] flex-col gap-2"
           style={{ "--d": ".15s" } as React.CSSProperties}
         >
-          {images.aboutHero && (
-            <Image
-              src={images.aboutHero}
-              alt="Craftsman carving wood in the workshop"
-              fill
-              priority
-              sizes="(min-width: 1024px) 50vw, 100vw"
-              className="object-cover"
-            />
-          )}
-        </div>
+          <div className="relative h-[300px] overflow-hidden rounded-xl shadow-[0_24px_50px_rgba(73,53,38,.18)] sm:h-[420px]">
+            {images.aboutHero && (
+              <Image
+                src={images.aboutHero}
+                alt="A South Indian craftsman in a Mysore workshop hand-carving a wooden deity"
+                fill
+                priority
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className="object-cover object-[50%_32%]"
+              />
+            )}
+          </div>
+          <figcaption className="text-[11px] text-faint">
+            Photo: “Birth of the Gods” by ideowl, CC BY 2.0
+          </figcaption>
+        </figure>
       </Container>
 
       <section className="border-y border-line bg-card py-8">

@@ -150,9 +150,9 @@ export default async function HomePage() {
         }
       />
 
-      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,#f3e9d8,transparent_80%)] py-20 lg:pt-[124px] lg:pb-[92px]">
+      <section className="relative overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,#f3e9d8,transparent_80%)] pt-8 pb-20 lg:pt-10 lg:pb-[92px]">
         <div className={wrap}>
-          <div className="rv text-center">
+          <div className="text-center">
             <p className={`${kicker} text-gold`}>Divine collection</p>
             <h2 className={`${h2} mt-3.5`}>
               Shop by <em className="text-gold">deity</em>
@@ -477,9 +477,9 @@ export default async function HomePage() {
 function Diamond() {
   return (
     <div aria-hidden="true" className="my-5 flex items-center justify-center gap-2.5">
-      <span className="rvl h-px w-11 origin-right bg-gold" />
+      <span className="h-px w-11 bg-gold" />
       <span className="size-[5px] rotate-45 bg-gold" />
-      <span className="rvl h-px w-11 origin-left bg-gold" />
+      <span className="h-px w-11 bg-gold" />
     </div>
   );
 }

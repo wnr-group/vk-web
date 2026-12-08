@@ -557,11 +557,7 @@ export const faqs = {
 export const siteImages: Record<string, string> = {
   masteryBand: "carver.jpg",
   customOrderCta: "door.jpg",
-  aboutHero: "carver.jpg",
   aboutStep1: "ply3.jpg",
-  aboutStep2: "jali.jpg",
-  aboutStep3: "carver.jpg",
-  aboutStep4: "mandir2.jpg",
   contactWorkshop: "carver.jpg",
   customFurnished: "mandir.jpg",
   customSemi: "jali.jpg",
