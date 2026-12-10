@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { BackToTop } from "@/components/site/back-to-top";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
@@ -16,7 +17,9 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         Skip to content
       </a>
       <RevealOnScroll />
-      <OffersBar phone={settings.contact.phoneDisplay} />
+      <Suspense fallback={null}>
+        <OffersBar phone={settings.contact.phoneDisplay} />
+      </Suspense>
       <SiteHeader contact={settings.contact} logo={settings.images.headerLogo} />
       <main id="main" className="flex-1">
         {children}
