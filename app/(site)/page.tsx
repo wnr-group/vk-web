@@ -9,14 +9,9 @@ import { WordMarquee } from "@/components/home/word-marquee";
 import { CountUp } from "@/components/site/count-up";
 import { HomeHero } from "@/components/home/home-hero";
 import { site } from "@/lib/site";
-import { catalogueImageKey, HERO_FEATURE, HOME_DEITIES } from "@/lib/design-media";
+import { catalogueImageKey, HOME_DEITIES } from "@/lib/design-media";
 import { mediaUrl } from "@/lib/media";
-import {
-  countCatalogue,
-  getProductBySlug,
-  getProductsByTag,
-  listProducts,
-} from "@/lib/services/catalog";
+import { countCatalogue, getProductsByTag, listProducts } from "@/lib/services/catalog";
 import { getFaqs } from "@/lib/services/content";
 import { getSiteSettings } from "@/lib/services/settings";
 
@@ -112,9 +107,8 @@ const REVIEWS = [
 ] as const;
 
 export default async function HomePage() {
-  const [settings, featured, faqs, premium, total, tabRows] = await Promise.all([
+  const [settings, faqs, premium, total, tabRows] = await Promise.all([
     getSiteSettings(),
-    getProductBySlug(HERO_FEATURE.slug),
     getFaqs("HOME"),
     getProductsByTag("premium", 6),
     countCatalogue(),
@@ -133,21 +127,11 @@ export default async function HomePage() {
     <div className="overflow-x-clip bg-cream">
       <HomeHero
         media={{
-          relief: settings.images.heroRelief,
           pillarLeft: settings.images.heroPillarLeft,
           pillarRight: settings.images.heroPillarRight,
           video: settings.images.heroVideo,
           poster: settings.images.heroPoster,
-          feature: settings.images.heroFeature,
         }}
-        feature={
-          featured && {
-            href: `/products/${featured.slug}`,
-            label: HERO_FEATURE.label,
-            alt: HERO_FEATURE.alt,
-            price: featured.price,
-          }
-        }
       />
 
       <section className="relative overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,#f3e9d8,transparent_80%)] pt-8 pb-20 lg:pt-10 lg:pb-[92px]">

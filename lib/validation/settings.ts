@@ -46,8 +46,6 @@ export const SITE_IMAGE_SLOTS = {
   footerLogo: "Footer · Logo",
   heroPillarLeft: "Home hero · Left pillar",
   heroPillarRight: "Home hero · Right pillar",
-  heroRelief: "Home hero · Carved background",
-  heroFeature: "Home hero · Featured piece photo",
   heroVideo: "Home hero · Video",
   heroPoster: "Home hero · Video still",
   homeCraft: "Home · Craft photo",

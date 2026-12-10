@@ -2,8 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Workshop clip in the hero card, with a play/pause button. Stays paused for reduced motion. */
-export function HeroVideo({ src, poster }: { src: string; poster: string | null }) {
+/**
+ * The hero's background video with its play/pause button. Stays paused (showing the still) when
+ * the visitor prefers reduced motion.
+ */
+export function HeroVideo({
+  src,
+  poster,
+  buttonClassName = "",
+}: {
+  src: string;
+  poster: string | null;
+  buttonClassName?: string;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
@@ -21,22 +32,23 @@ export function HeroVideo({ src, poster }: { src: string; poster: string | null 
 
   return (
     <>
-      <video
-        ref={ref}
-        src={src}
-        poster={poster ?? undefined}
-        muted
-        loop
-        playsInline
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        preload="metadata"
-        aria-label="Hand-carved wooden deities in a warm-lit workshop"
-        className="block h-full w-full object-cover object-[60%_40%]"
-      />
+      <div aria-hidden="true" className="absolute inset-0 -z-[3] overflow-hidden">
+        <video
+          ref={ref}
+          src={src}
+          poster={poster ?? undefined}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          className="hl-video"
+        />
+      </div>
       <button
         type="button"
-        className="hj-play"
+        className={`hj-play z-[3] ${buttonClassName}`}
         onClick={toggle}
         aria-label={playing ? "Pause video" : "Play video"}
       >
