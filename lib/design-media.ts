@@ -2,6 +2,22 @@ export function catalogueImageKey(piece: number, photo: number) {
   return `products/lwc-p${String(piece).padStart(3, "0")}-${photo}.webp`;
 }
 
+/**
+ * Photos copied from the store (woodencarvings.in) at the sizes it serves: a 720px copy for
+ * cards and grids, and the full 1800px copy for the product page and the full-screen viewer.
+ */
+export function storePhotoKey(piece: number, photo: number, size: "card" | "full" = "card") {
+  const base = `products/store/p${String(piece).padStart(3, "0")}-${photo}`;
+  return size === "full" ? `${base}-full.webp` : `${base}.webp`;
+}
+
+/** The large copy of a product photo, when one exists; otherwise the key itself. */
+export function fullSizeKey(key: string) {
+  return /^products\/store\/p\d{3}-\d+\.webp$/.test(key)
+    ? key.replace(/\.webp$/, "-full.webp")
+    : key;
+}
+
 export function catalogueSourceFile(piece: number, photo: number) {
   return `catalog/p${String(piece).padStart(3, "0")}-${photo}.webp`;
 }

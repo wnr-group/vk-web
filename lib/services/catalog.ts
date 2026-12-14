@@ -14,6 +14,7 @@ import {
 } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { formatRupees } from "@/lib/format";
+import { fullSizeKey } from "@/lib/design-media";
 import { mediaUrl } from "@/lib/media";
 
 export type ProductCardView = {
@@ -315,7 +316,8 @@ export type ProductDetailView = {
   polishedPriceLabel: string | null;
   isMadeToSize: boolean;
   specs: SpecRow[];
-  images: { url: string; alt: string }[];
+  /** `url` is the small copy (grids and thumbnails), `full` the large one for the gallery and viewer. */
+  images: { url: string; full: string; alt: string }[];
   tags: { name: string; tone: ChipTone }[];
   /** The most specific collection the piece belongs to (e.g. "Ganesh"), for breadcrumbs. */
   collection: { name: string; slug: string } | null;
@@ -367,7 +369,11 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailView 
     polishedPriceLabel: polished,
     isMadeToSize: p.furnishedPriceMode === "QUOTE" || p.catalogPriceIsFrom,
     specs: parseSpecs(p.specs),
-    images: p.images.map((i) => ({ url: mediaUrl(i.storageKey)!, alt: i.alt || p.name })),
+    images: p.images.map((i) => ({
+      url: mediaUrl(i.storageKey)!,
+      full: mediaUrl(fullSizeKey(i.storageKey))!,
+      alt: i.alt || p.name,
+    })),
     tags: p.tags
       .map((t) => t.tag)
       .filter((t) => !t.group)

@@ -95,7 +95,7 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
     name: product.name,
     description: product.description || product.summary,
     category: catName,
-    image: product.images.map((i) => i.url),
+    image: product.images.map((i) => i.full),
     brand: { "@type": "Brand", name: site.brand },
     ...(product.price
       ? {

@@ -17,6 +17,7 @@ import {
   DESIGN_SITE_MEDIA,
   isDesignMediaKey,
   siteMediaKey,
+  storePhotoKey,
 } from "@/lib/design-media";
 import { BUCKETS, listFileNames, uploadFile } from "@/lib/storage";
 
@@ -33,6 +34,8 @@ type Item = {
   summary: string;
   description: string;
   specs: Spec[];
+  /** The piece's photos on woodencarvings.in, in order (absent if it is no longer listed there). */
+  store?: string[];
 };
 type Col = { g: string; h: string; l: string; items: number[] };
 type Data = {
@@ -362,12 +365,121 @@ async function renameBrandSlug() {
   });
 }
 
+const STORE_MARKER = "catalogue.store-photos";
+/** Stop starting new pieces after this long, so the build stays well inside Vercel's limit. */
+const STORE_BUDGET_MS = 25 * 60 * 1000;
+/**
+ * Widths to copy, chosen to keep the photos well under 1 GB of storage (about 670 MB). A piece's
+ * first two photos are the ones shoppers see in grids (the second on hover), so they get the
+ * store's largest size; later photos are only reached by clicking through a piece's gallery, so
+ * they get a smaller large copy and a thumbnail-sized small copy.
+ */
+const STORE_WIDTHS = (photo: number) =>
+  photo <= 2 ? { full: 1800, card: 720 } : { full: 1200, card: 240 };
+
+async function fetchStorePhoto(src: string, width: number) {
+  const url = `${src}${src.includes("?") ? "&" : "?"}width=${width}`;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(url, { headers: { Accept: "image/webp" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.headers.get("content-type")?.includes("image/webp"))
+        throw new Error(`not WebP: ${res.headers.get("content-type")}`);
+      return new Uint8Array(await res.arrayBuffer());
+    } catch (err) {
+      if (attempt >= 3) throw new Error(`Could not fetch ${url}: ${(err as Error).message}`);
+      await new Promise((r) => setTimeout(r, 1000 * attempt));
+    }
+  }
+}
+
+/**
+ * One-time: replace the catalogue's small 450×600 photos with every photo of the piece from
+ * woodencarvings.in, at sizes the store serves (see STORE_WIDTHS). Resumable: files already in
+ * storage are skipped, and a piece's photo list only switches over once all its photos are
+ * uploaded. Pieces whose photos an admin has changed are left alone.
+ */
+async function importStorePhotos() {
+  if (await prisma.setting.findUnique({ where: { key: STORE_MARKER } })) return;
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+    console.log("[store] No storage credentials; skipping store photos.");
+    return;
+  }
+  const started = Date.now();
+  const existing = await listFileNames(BUCKETS.media, "products/store");
+  const pieces = data.products.filter((p) => p.store?.length);
+  let switched = 0;
+  let skipped = 0;
+  let failed = 0;
+  let unfinished = 0;
+
+  await pool(pieces, 6, async (p) => {
+    if (Date.now() - started > STORE_BUDGET_MS) {
+      unfinished++;
+      return;
+    }
+    try {
+      for (const [k, src] of p.store!.entries()) {
+        for (const [size, width] of Object.entries(STORE_WIDTHS(k + 1)) as [
+          "full" | "card",
+          number,
+        ][]) {
+          const key = storePhotoKey(p.i, k + 1, size);
+          if (existing.has(key)) continue;
+          await uploadFile(BUCKETS.media, key, await fetchStorePhoto(src, width));
+          existing.add(key);
+        }
+      }
+      const product = await prisma.product.findUnique({
+        where: { sku: p.sku },
+        select: { id: true, images: { select: { storageKey: true } } },
+      });
+      if (!product) return;
+      const done = `products/store/p${String(p.i).padStart(3, "0")}-`;
+      if (product.images.length && product.images.every((i) => i.storageKey.startsWith(done))) {
+        switched++;
+        return;
+      }
+      // Only swap photo sets that are still the import's own (admin-chosen photos stay).
+      if (!product.images.every((i) => i.storageKey.startsWith("products/lwc-p"))) {
+        skipped++;
+        return;
+      }
+      await prisma.$transaction([
+        prisma.productImage.deleteMany({ where: { productId: product.id } }),
+        prisma.productImage.createMany({
+          data: p.store!.map((_, k) => ({
+            productId: product.id,
+            storageKey: storePhotoKey(p.i, k + 1),
+            alt: k === 0 ? p.name : `${p.name}, photo ${k + 1}`,
+            sortOrder: k,
+          })),
+        }),
+      ]);
+      if (++switched % 50 === 0) console.log(`[store] ${switched}/${pieces.length} pieces done…`);
+    } catch (err) {
+      failed++;
+      console.warn(`[store] ${p.sku}: ${(err as Error).message}`);
+    }
+  });
+
+  console.log(
+    `[store] Photos from woodencarvings.in: ${switched} pieces switched, ${skipped} kept (edited in admin), ` +
+      `${failed} failed, ${unfinished} left for the next deploy.`,
+  );
+  if (failed === 0 && unfinished === 0)
+    await prisma.setting.create({
+      data: { key: STORE_MARKER, value: { at: new Date().toISOString(), pieces: switched } },
+    });
+}
+
 async function main() {
   await renameBrand();
   await renameBrandSlug();
   await updateStats();
   await importCatalogue();
   await syncDesignMedia();
+  await importStorePhotos();
 }
 
 main()

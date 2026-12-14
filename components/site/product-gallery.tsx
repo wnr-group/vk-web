@@ -14,7 +14,8 @@ export function ProductGallery({
   name,
   badge,
 }: {
-  images: { url: string; alt: string }[];
+  /** `full`, when given, is the large copy used for the main photo and the full-screen viewer. */
+  images: { url: string; full?: string; alt: string }[];
   name: string;
   badge?: string | null;
 }) {
@@ -69,7 +70,7 @@ export function ProductGallery({
       >
         <Image
           key={current.url}
-          src={current.url}
+          src={current.full ?? current.url}
           alt={`${name}, photo ${index + 1} of ${images.length}`}
           fill
           unoptimized
@@ -100,7 +101,7 @@ export function ProductGallery({
       </div>
       <ImageLightbox
         photos={images.map((img, i) => ({
-          url: img.url,
+          url: img.full ?? img.url,
           alt: `${name}, photo ${i + 1} of ${images.length}`,
         }))}
         index={viewing}

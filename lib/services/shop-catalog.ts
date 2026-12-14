@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { parseSpecs, type SpecRow } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
 import { formatRupees } from "@/lib/format";
+import { fullSizeKey } from "@/lib/design-media";
 import { mediaUrl } from "@/lib/media";
 import type { ShopChannel } from "@/lib/shop";
 
@@ -157,7 +158,8 @@ export type ShopProductView = {
   summary: string;
   description: string;
   categoryName: string;
-  images: { url: string; alt: string }[];
+  /** `url` is the grid-size photo, `full` the large one for the gallery and viewer. */
+  images: { url: string; full: string; alt: string }[];
   specs: SpecRow[];
   furnishedPriceMode: "FIXED" | "QUOTE" | null;
   furnishedPrice: number | null;
@@ -191,7 +193,11 @@ export async function getShopProduct(
     summary: p.summary,
     description: p.description,
     categoryName: p.category.name,
-    images: p.images.map((i) => ({ url: mediaUrl(i.storageKey)!, alt: i.alt || p.name })),
+    images: p.images.map((i) => ({
+      url: mediaUrl(i.storageKey)!,
+      full: mediaUrl(fullSizeKey(i.storageKey))!,
+      alt: i.alt || p.name,
+    })),
     specs: parseSpecs(p.specs),
     furnishedPriceMode: p.furnishedPriceMode,
     furnishedPrice: p.furnishedPrice,

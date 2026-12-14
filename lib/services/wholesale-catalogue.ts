@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { parseSpecs } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
+import { fullSizeKey } from "@/lib/design-media";
 import { mediaUrl } from "@/lib/media";
 
 export const wholesaleWhere: Prisma.ProductWhereInput = {
@@ -95,7 +96,11 @@ export async function getWholesaleProduct(slug: string) {
     moq: p.moq,
     unit: p.moqUnit,
     moqText: moqLabel(p.moq, p.moqUnit),
-    images: p.images.map((i) => ({ url: mediaUrl(i.storageKey)!, alt: i.alt || p.name })),
+    images: p.images.map((i) => ({
+      url: mediaUrl(i.storageKey)!,
+      full: mediaUrl(fullSizeKey(i.storageKey))!,
+      alt: i.alt || p.name,
+    })),
     specs: parseSpecs(p.specs),
   };
 }
