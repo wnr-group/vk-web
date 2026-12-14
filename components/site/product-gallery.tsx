@@ -2,9 +2,13 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { ImageLightbox } from "@/components/site/image-lightbox";
 import { PhotoPlaceholder } from "@/components/ui/primitives";
 
-/** Thumbnails beside a 3:4 photo that zooms toward the pointer on hover. */
+/**
+ * Thumbnails beside a 3:4 photo that zooms toward the pointer on hover. Clicking the photo opens
+ * it full screen, where it can be zoomed further.
+ */
 export function ProductGallery({
   images,
   name,
@@ -16,6 +20,7 @@ export function ProductGallery({
 }) {
   const [index, setIndex] = useState(0);
   const [origin, setOrigin] = useState("50% 50%");
+  const [viewing, setViewing] = useState<number | null>(null);
   const current = images[index];
 
   if (!current)
@@ -44,7 +49,17 @@ export function ProductGallery({
         </div>
       )}
       <div
-        className="group relative order-1 aspect-[3/4] cursor-zoom-in overflow-hidden bg-gold-soft sm:order-2 [@media(hover:none)]:cursor-default"
+        role="button"
+        tabIndex={0}
+        aria-label={`View photo ${index + 1} full screen`}
+        onClick={() => setViewing(index)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setViewing(index);
+          }
+        }}
+        className="group relative order-1 aspect-[3/4] cursor-zoom-in overflow-hidden bg-gold-soft outline-offset-[3px] sm:order-2"
         onMouseMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           setOrigin(
@@ -63,12 +78,38 @@ export function ProductGallery({
           className="animate-[fade-in_.4s_ease_both] object-cover transition-transform duration-[600ms] ease-[cubic-bezier(.22,1,.36,1)] [@media(hover:hover)]:group-hover:scale-150"
           style={{ transformOrigin: origin }}
         />
+        <span
+          aria-hidden="true"
+          className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1.5 text-[11.5px] font-medium text-cream backdrop-blur-sm"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="size-3.5 fill-none stroke-current stroke-2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </svg>
+          Full screen
+        </span>
         {badge && (
           <span className="absolute top-4 left-4 bg-gold-text px-2.5 py-1.5 text-[11px] font-semibold tracking-[.14em] text-white">
             {badge}
           </span>
         )}
       </div>
+      <ImageLightbox
+        photos={images.map((img, i) => ({
+          url: img.url,
+          alt: `${name}, photo ${i + 1} of ${images.length}`,
+        }))}
+        index={viewing}
+        onIndex={(i) => {
+          setViewing(i);
+          setIndex(i);
+        }}
+        onClose={() => setViewing(null)}
+      />
     </div>
   );
 }
