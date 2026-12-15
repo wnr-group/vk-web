@@ -7,6 +7,7 @@ import {
   saveProduct,
   setProductArchived,
   setProductStatus,
+  InvalidVideoError,
   SlugTakenError,
   StockChangedError,
 } from "@/lib/services/admin-catalog";
@@ -37,6 +38,7 @@ export async function saveProductAction(
       description: text(form, "description"),
       specs: json(form, "specs", []),
       images: json(form, "images", []),
+      videoKey: text(form, "videoKey"),
       tagIds: form.getAll("tagIds").filter((v): v is string => typeof v === "string"),
       filterValues: form.getAll("filterValues").filter((v): v is string => typeof v === "string"),
       status: text(form, "status") || "PUBLISHED",
@@ -74,6 +76,8 @@ export async function saveProductAction(
     if (error instanceof NotAuthorisedError) return failure(error.message);
     if (error instanceof SlugTakenError)
       return failure(error.message, { fieldErrors: { slug: error.message } });
+    if (error instanceof InvalidVideoError)
+      return failure(error.message, { fieldErrors: { videoKey: error.message } });
     if (error instanceof StockChangedError)
       return failure(error.message, { fieldErrors: { stock: error.message } });
     throw error;

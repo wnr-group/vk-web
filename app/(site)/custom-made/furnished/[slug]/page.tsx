@@ -61,8 +61,12 @@ async function FurnishedView({
       <ShopBreadcrumb channel="FURNISHED" name={product.name} />
       <div className="flex flex-wrap items-start gap-10">
         <div className="min-w-0 flex-[1_1_480px]">
-          {product.images.length > 0 ? (
-            <ProductGallery images={product.images} name={product.name} />
+          {product.images.length > 0 || product.videoUrl ? (
+            <ProductGallery
+              images={product.images}
+              videoUrl={product.videoUrl}
+              name={product.name}
+            />
           ) : (
             <PhotoPlaceholder className="h-[340px] sm:h-[520px]">Photo coming</PhotoPlaceholder>
           )}

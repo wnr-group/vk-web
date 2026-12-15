@@ -19,6 +19,7 @@ import { FormStatus } from "@/components/admin/form-status";
 import { idle, type FormState } from "@/lib/forms";
 import { uploadImage, uploadVideo } from "./upload-image";
 import { keepValuesOnSubmit } from "@/lib/keep-values";
+import { VideoPicker } from "./video-picker";
 
 export function ImagePicker({
   id,
@@ -104,83 +105,6 @@ export type BannerValues = {
   endsAt: string;
 };
 
-function VideoPicker({
-  id,
-  initial,
-  error,
-}: {
-  id: string;
-  initial: { key: string; url: string } | null;
-  error?: string;
-}) {
-  const [video, setVideo] = useState(initial);
-  const [progress, setProgress] = useState<number | null>(null);
-  const [problem, setProblem] = useState("");
-  return (
-    <div className="flex flex-col gap-2">
-      <input type="hidden" name="videoKey" value={video?.key ?? ""} />
-      <span className="text-[13px] font-semibold">Background video (optional)</span>
-      {video && (
-        <video
-          src={video.url}
-          muted
-          loop
-          autoPlay
-          playsInline
-          className="aspect-[16/7] w-full max-w-[360px] rounded-[10px] border border-line object-cover"
-        />
-      )}
-      {progress !== null && (
-        <span className="text-xs text-muted" role="status">
-          Uploading… {progress}%
-        </span>
-      )}
-      <input
-        id={id}
-        type="file"
-        accept="video/mp4"
-        className="sr-only"
-        onChange={async (e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (!file) return;
-          setProblem("");
-          setProgress(0);
-          try {
-            setVideo(await uploadVideo(file, setProgress));
-          } catch (err) {
-            setProblem(err instanceof Error ? err.message : "Upload failed");
-          } finally {
-            setProgress(null);
-          }
-        }}
-      />
-      <div className="flex flex-wrap gap-2">
-        <label
-          htmlFor={id}
-          className={buttonClass({ variant: "line", size: "sm" }, "cursor-pointer")}
-        >
-          {video ? "Replace video" : "Upload MP4"}
-        </label>
-        {video && (
-          <button
-            type="button"
-            onClick={() => setVideo(null)}
-            className={buttonClass({ variant: "text", size: "sm" })}
-          >
-            Remove video
-          </button>
-        )}
-      </div>
-      <span className="text-xs text-muted">
-        Plays muted on loop behind the slide; the photo shows while it loads and for visitors who
-        turn off motion. MP4, up to 30 MB.
-      </span>
-      {(problem || error) && <p className="text-xs text-danger">{problem || error}</p>}
-    </div>
-  );
-}
-
 export function BannerForm({
   placement,
   banner,
@@ -220,6 +144,9 @@ export function BannerForm({
       {placement === "HOME_HERO" && (
         <VideoPicker
           id={`${p}-video`}
+          label="Background video (optional)"
+          hint="Plays muted on loop behind the slide; the photo shows while it loads and for visitors who turn off motion. MP4, up to 30 MB."
+          background
           initial={
             banner?.videoKey && banner.videoUrl
               ? { key: banner.videoKey, url: banner.videoUrl }

@@ -318,6 +318,7 @@ export type ProductDetailView = {
   specs: SpecRow[];
   /** `url` is the small copy (grids and thumbnails), `full` the large one for the gallery and viewer. */
   images: { url: string; full: string; alt: string }[];
+  videoUrl: string | null;
   tags: { name: string; tone: ChipTone }[];
   /** The most specific collection the piece belongs to (e.g. "Ganesh"), for breadcrumbs. */
   collection: { name: string; slug: string } | null;
@@ -374,6 +375,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailView 
       full: mediaUrl(fullSizeKey(i.storageKey))!,
       alt: i.alt || p.name,
     })),
+    videoUrl: mediaUrl(p.videoKey),
     tags: p.tags
       .map((t) => t.tag)
       .filter((t) => !t.group)

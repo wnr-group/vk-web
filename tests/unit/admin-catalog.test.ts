@@ -13,6 +13,7 @@ const baseProduct = {
   description: "",
   specs: [],
   images: [],
+  videoKey: "",
   tagIds: [],
   filterValues: [],
   status: "PUBLISHED",
@@ -121,5 +122,19 @@ describe("sniffImage", () => {
     expect(sniffImage(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))?.ext).toBe("png");
     expect(sniffImage(new TextEncoder().encode("RIFF\0\0\0\0WEBPVP8 "))?.ext).toBe("webp");
     expect(sniffImage(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
+  });
+});
+
+describe("product video", () => {
+  const videoKey = "banners/0b0e8a52-5f0c-4c5e-9a53-1f3b5a1d2c3e.mp4";
+
+  it("is optional and accepts an uploaded MP4", () => {
+    expect(productSchema.parse(baseProduct).videoKey).toBeNull();
+    expect(productSchema.parse({ ...baseProduct, videoKey }).videoKey).toBe(videoKey);
+  });
+
+  it("rejects keys that did not come from the video upload", () => {
+    for (const bad of ["site/hero-v3.mp4", "banners/../x.mp4", "https://example.com/a.mp4"])
+      expect(productSchema.safeParse({ ...baseProduct, videoKey: bad }).success).toBe(false);
   });
 });

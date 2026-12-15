@@ -138,6 +138,7 @@ async function ProductView({ params }: { params: PageProps<"/products/[slug]">["
           <div className="lg:sticky lg:top-24">
             <ProductGallery
               images={product.images}
+              videoUrl={product.videoUrl}
               name={product.name}
               badge={off ? `${off}% OFF` : null}
             />

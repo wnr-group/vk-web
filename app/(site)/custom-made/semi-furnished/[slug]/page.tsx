@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ProductVideo } from "@/components/site/product-video";
 import { PolishPicker } from "@/components/shop/polish-picker";
 import { ShopBreadcrumb, ShopDetailSkeleton } from "@/components/shop/shop-detail-parts";
 import { SpecTable } from "@/components/site/spec-table";
@@ -58,6 +59,14 @@ async function SemiView({
           {product.summary && <p className="text-sm font-semibold">{product.summary}</p>}
         </div>
       </PolishPicker>
+      {product.videoUrl && (
+        <ProductVideo
+          src={product.videoUrl}
+          poster={product.images[0]?.full}
+          name={product.name}
+          className="aspect-video w-full max-w-[640px]"
+        />
+      )}
       {product.specs.length > 0 && (
         <div className="max-w-[640px]">
           <SpecTable specs={product.specs} />

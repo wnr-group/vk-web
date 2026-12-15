@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { parseRupees } from "@/lib/format";
 import { isValidSlug } from "@/lib/slug";
-import { MEDIA_IMAGE_KEY } from "@/lib/files";
+import { MEDIA_IMAGE_KEY, VIDEO_KEY } from "@/lib/files";
 
 const trimmed = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters`);
 const optional = (max: number) => trimmed(max).transform((v) => v || null);
@@ -56,6 +56,7 @@ export const productSchema = z
     description: trimmed(5000),
     specs: z.array(specRowSchema).max(30),
     images: z.array(imageRefSchema).max(20),
+    videoKey: optional(120).refine((v) => !v || VIDEO_KEY.test(v), "Upload the video again"),
     tagIds: z.array(z.string()).max(20),
     filterValues: z.array(trimmed(40).min(1)).max(40),
     status: z.enum(["PUBLISHED", "HIDDEN"]),

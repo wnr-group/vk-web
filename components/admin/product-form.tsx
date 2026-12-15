@@ -14,6 +14,7 @@ import { idle, type FormState } from "@/lib/forms";
 import { slugify } from "@/lib/slug";
 import { uploadImage } from "./upload-image";
 import { keepValuesOnSubmit } from "@/lib/keep-values";
+import { VideoPicker } from "./video-picker";
 
 export type ProductFormValues = {
   id: string | null;
@@ -25,6 +26,7 @@ export type ProductFormValues = {
   description: string;
   specs: { k: string; v: string }[];
   images: { key: string; alt: string; url: string }[];
+  video: { key: string; url: string } | null;
   tagIds: string[];
   filterValues: string[];
   status: "PUBLISHED" | "HIDDEN";
@@ -145,6 +147,7 @@ export function ProductForm({
   const [categoryId, setCategoryId] = useState(values.categoryId);
   const filterGroups = categories.find((c) => c.id === categoryId)?.filterGroups ?? [];
   const [uploading, setUploading] = useState(0);
+  const [videoBusy, setVideoBusy] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -371,6 +374,16 @@ export function ProductForm({
           <p className="text-xs text-muted">
             Photos are resized in your browser before upload. JPG, PNG, WebP or AVIF.
           </p>
+        </Section>
+
+        <Section title="Video">
+          <VideoPicker
+            id="p-video"
+            initial={values.video}
+            error={err("videoKey")}
+            onBusy={setVideoBusy}
+            hint="Optional. Shows with the photos on the product page. MP4, up to 30 MB; short clips load faster and use less storage. Save the product to publish it."
+          />
         </Section>
 
         <Section
@@ -643,8 +656,14 @@ export function ProductForm({
               ✓ {state.message}
             </p>
           )}
-          <SubmitButton block disabled={pending || uploading > 0}>
-            {pending ? "Saving…" : uploading > 0 ? "Waiting for photos…" : "Save product"}
+          <SubmitButton block disabled={pending || uploading > 0 || videoBusy}>
+            {pending
+              ? "Saving…"
+              : uploading > 0
+                ? "Waiting for photos…"
+                : videoBusy
+                  ? "Waiting for video…"
+                  : "Save product"}
           </SubmitButton>
           {publicUrl && (
             <Link

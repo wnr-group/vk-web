@@ -7,7 +7,7 @@ export async function removeUnusedMedia(keys: (string | null | undefined)[]) {
   const reserved = new Set(HOME_DEITIES.map((d) => catalogueImageKey(d.piece, 1)));
   const candidates = [...new Set(keys.filter((k): k is string => Boolean(k) && !reserved.has(k!)))];
   if (candidates.length === 0) return;
-  const [banners, products, stories, categories, settings] = await Promise.all([
+  const [banners, products, productVideos, stories, categories, settings] = await Promise.all([
     prisma.banner.findMany({
       where: { OR: [{ imageKey: { in: candidates } }, { videoKey: { in: candidates } }] },
       select: { imageKey: true, videoKey: true },
@@ -15,6 +15,10 @@ export async function removeUnusedMedia(keys: (string | null | undefined)[]) {
     prisma.productImage.findMany({
       where: { storageKey: { in: candidates } },
       select: { storageKey: true },
+    }),
+    prisma.product.findMany({
+      where: { videoKey: { in: candidates } },
+      select: { videoKey: true },
     }),
     prisma.story.findMany({
       where: { coverKey: { in: candidates } },
@@ -30,6 +34,7 @@ export async function removeUnusedMedia(keys: (string | null | undefined)[]) {
     [
       ...banners.flatMap((b) => [b.imageKey, b.videoKey]),
       ...products.map((p) => p.storageKey),
+      ...productVideos.map((p) => p.videoKey),
       ...stories.map((s) => s.coverKey),
       ...categories.map((c) => c.imageKey),
     ].filter((k): k is string => Boolean(k)),

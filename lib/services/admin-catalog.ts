@@ -3,8 +3,10 @@ import { Prisma, type ChipTone } from "@prisma/client";
 import { updateTag } from "next/cache";
 import { catalogPriceLabel, parseFilterGroups } from "@/lib/catalog";
 import { prisma } from "@/lib/db";
+import { isMp4, MAX_VIDEO_BYTES } from "@/lib/files";
 import { mediaUrl } from "@/lib/media";
 import { slugify } from "@/lib/slug";
+import { BUCKETS, readObjectStart } from "@/lib/storage";
 import type { ProductInput } from "@/lib/validation/product";
 import { recordAudit } from "./audit";
 import { removeUnusedMedia } from "./media-cleanup";
@@ -118,6 +120,7 @@ export async function getAdminProduct(id: string) {
     gstRatePct: p.gstRatePct?.toString() ?? "",
     weightKg: p.weightKg?.toString() ?? "",
     images: p.images.map((i) => ({ key: i.storageKey, alt: i.alt, url: mediaUrl(i.storageKey)! })),
+    video: p.videoKey ? { key: p.videoKey, url: mediaUrl(p.videoKey)! } : null,
     tagIds: p.tags.map((t) => t.tagId),
   };
 }
@@ -156,6 +159,12 @@ export class SlugTakenError extends Error {
   }
 }
 
+export class InvalidVideoError extends Error {
+  constructor() {
+    super("That video couldn't be checked. Upload an MP4 up to 30 MB.");
+  }
+}
+
 export class StockChangedError extends Error {
   constructor() {
     super(
@@ -175,6 +184,11 @@ export async function saveProduct(
     : null;
   if (id && !existing) throw new Error("Product not found");
 
+  if (input.videoKey && input.videoKey !== existing?.videoKey) {
+    const file = await readObjectStart(BUCKETS.media, input.videoKey, 12);
+    if (!file || !isMp4(file.head) || file.size > MAX_VIDEO_BYTES) throw new InvalidVideoError();
+  }
+
   let slug = input.slug || existing?.slug || (await uniqueSlug(input.name, id ?? undefined));
   if (input.slug && input.slug !== existing?.slug) {
     const taken = await prisma.product.findFirst({
@@ -192,6 +206,7 @@ export async function saveProduct(
     sku: input.sku,
     summary: input.summary,
     description: input.description,
+    videoKey: input.videoKey,
     specs: input.specs as Prisma.InputJsonValue,
     filterValues: input.filterValues,
     status: input.status,
@@ -270,6 +285,7 @@ export async function saveProduct(
 
   const kept = new Set(input.images.map((i) => i.key));
   const orphans = (existing?.images ?? []).map((i) => i.storageKey).filter((k) => !kept.has(k));
+  if (existing?.videoKey && existing.videoKey !== input.videoKey) orphans.push(existing.videoKey);
   await removeUnusedMedia(orphans);
 
   revalidateCatalog([

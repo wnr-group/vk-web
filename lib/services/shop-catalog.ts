@@ -160,6 +160,7 @@ export type ShopProductView = {
   categoryName: string;
   /** `url` is the grid-size photo, `full` the large one for the gallery and viewer. */
   images: { url: string; full: string; alt: string }[];
+  videoUrl: string | null;
   specs: SpecRow[];
   furnishedPriceMode: "FIXED" | "QUOTE" | null;
   furnishedPrice: number | null;
@@ -198,6 +199,7 @@ export async function getShopProduct(
       full: mediaUrl(fullSizeKey(i.storageKey))!,
       alt: i.alt || p.name,
     })),
+    videoUrl: mediaUrl(p.videoKey),
     specs: parseSpecs(p.specs),
     furnishedPriceMode: p.furnishedPriceMode,
     furnishedPrice: p.furnishedPrice,

@@ -101,6 +101,7 @@ export async function getWholesaleProduct(slug: string) {
       full: mediaUrl(fullSizeKey(i.storageKey))!,
       alt: i.alt || p.name,
     })),
+    videoUrl: mediaUrl(p.videoKey),
     specs: parseSpecs(p.specs),
   };
 }

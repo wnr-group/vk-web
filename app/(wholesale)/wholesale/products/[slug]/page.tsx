@@ -31,8 +31,12 @@ export default async function WholesaleProductPage({
       </nav>
       <div className="flex flex-wrap items-start gap-10">
         <div className="min-w-0 flex-[1_1_440px]">
-          {product.images.length ? (
-            <ProductGallery images={product.images} name={product.name} />
+          {product.images.length || product.videoUrl ? (
+            <ProductGallery
+              images={product.images}
+              videoUrl={product.videoUrl}
+              name={product.name}
+            />
           ) : (
             <PhotoPlaceholder className="h-[360px]">Photo coming</PhotoPlaceholder>
           )}

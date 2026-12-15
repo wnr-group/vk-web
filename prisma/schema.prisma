@@ -107,6 +107,8 @@ model Product {
   hsnCode             String?             @map("hsn_code")
   gstRatePct          Decimal?            @map("gst_rate_pct") @db.Decimal(5, 2)
   weightKg            Decimal?            @map("weight_kg") @db.Decimal(8, 2)
+  /// Optional product video, shown in the gallery on the product page.
+  videoKey            String?             @map("video_key")
   archivedAt          DateTime?           @map("archived_at")
   createdAt           DateTime            @default(now()) @map("created_at")
   updatedAt           DateTime            @updatedAt @map("updated_at")
