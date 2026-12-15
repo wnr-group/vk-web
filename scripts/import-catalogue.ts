@@ -20,6 +20,7 @@ import {
   storePhotoKey,
 } from "@/lib/design-media";
 import { BUCKETS, listFileNames, uploadFile } from "@/lib/storage";
+import { fetchStorePhoto } from "./catalogue/fetch-store-photo";
 
 type Spec = { k: string; v: string };
 type Item = {
@@ -393,22 +394,6 @@ const STORE_BUDGET_MS = 25 * 60 * 1000;
 const STORE_WIDTHS = (photo: number) =>
   photo <= 2 ? { full: 1800, card: 720 } : { full: 1200, card: 240 };
 
-async function fetchStorePhoto(src: string, width: number) {
-  const url = `${src}${src.includes("?") ? "&" : "?"}width=${width}`;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const res = await fetch(url, { headers: { Accept: "image/webp" } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      if (!res.headers.get("content-type")?.includes("image/webp"))
-        throw new Error(`not WebP: ${res.headers.get("content-type")}`);
-      return new Uint8Array(await res.arrayBuffer());
-    } catch (err) {
-      if (attempt >= 3) throw new Error(`Could not fetch ${url}: ${(err as Error).message}`);
-      await new Promise((r) => setTimeout(r, 1000 * attempt));
-    }
-  }
-}
-
 /**
  * One-time: replace the catalogue's small 450×600 photos with every photo of the piece from
  * woodencarvings.in, at sizes the store serves (see STORE_WIDTHS). Resumable: files already in
@@ -481,7 +466,7 @@ async function importStorePhotos() {
 
   console.log(
     `[store] Photos from woodencarvings.in: ${switched} pieces switched, ${skipped} kept (edited in admin), ` +
-      `${failed} failed, ${unfinished} left for the next deploy.`,
+      `${failed} failed, ${failed + unfinished} left for the next deploy.`,
   );
   if (failed === 0 && unfinished === 0)
     await prisma.setting.create({
