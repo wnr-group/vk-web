@@ -365,6 +365,22 @@ async function renameBrandSlug() {
   });
 }
 
+/**
+ * One-time: show 25% off instead of 10%. Selling prices stay as they are (including any changed in
+ * admin); the MRP goes up to price ÷ 0.75, to the nearest ₹10. Amounts are in paise.
+ */
+async function raiseMrp() {
+  const key = "catalogue.mrp-25-off";
+  if (await prisma.setting.findUnique({ where: { key } })) return;
+  await prisma.$transaction(async (tx) => {
+    const rows = await tx.$executeRaw`
+      UPDATE products SET mrp = round(furnished_price / 0.75 / 1000) * 1000
+      WHERE mrp IS NOT NULL AND furnished_price > 0`;
+    await tx.setting.create({ data: { key, value: { at: new Date().toISOString() } } });
+    console.log(`[catalogue] Set the MRP for 25% off on ${rows} pieces.`);
+  });
+}
+
 const STORE_MARKER = "catalogue.store-photos";
 /** Stop starting new pieces after this long, so the build stays well inside Vercel's limit. */
 const STORE_BUDGET_MS = 25 * 60 * 1000;
@@ -478,6 +494,7 @@ async function main() {
   await renameBrandSlug();
   await updateStats();
   await importCatalogue();
+  await raiseMrp();
   await syncDesignMedia();
   await importStorePhotos();
 }

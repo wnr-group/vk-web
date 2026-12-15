@@ -8,7 +8,7 @@ export function OffersBar({ phone }: { phone: string }) {
   if (pathname !== "/") return null;
 
   const items = [
-    "10% off on every piece — prices already discounted",
+    "25% off on every piece — prices already discounted",
     "Free shipping within India",
     "International shipping available — email us for an estimate",
     "Custom carvings made to order, any size",
