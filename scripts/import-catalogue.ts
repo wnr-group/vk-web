@@ -216,7 +216,7 @@ async function importCatalogue() {
 }
 
 const MEDIA_MARKER = "design.media";
-const MEDIA_VERSION = 6;
+const MEDIA_VERSION = 7;
 const SOURCE_DIR = path.join(import.meta.dirname, "../tests/seed-images");
 
 async function syncDesignMedia() {

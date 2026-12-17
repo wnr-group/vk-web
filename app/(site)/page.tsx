@@ -7,11 +7,16 @@ import { ParallaxImage } from "@/components/home/parallax-image";
 import { PremiumCarousel } from "@/components/home/premium-carousel";
 import { WordMarquee } from "@/components/home/word-marquee";
 import { CountUp } from "@/components/site/count-up";
-import { HomeHero } from "@/components/home/home-hero";
+import { HERO_SKUS, HomeHero } from "@/components/home/home-hero";
 import { site } from "@/lib/site";
 import { catalogueImageKey, HOME_DEITIES } from "@/lib/design-media";
 import { mediaUrl } from "@/lib/media";
-import { countCatalogue, getProductsByTag, listProducts } from "@/lib/services/catalog";
+import {
+  countCatalogue,
+  getPiecesBySku,
+  getProductsByTag,
+  listProducts,
+} from "@/lib/services/catalog";
 import { getFaqs } from "@/lib/services/content";
 import { getSiteSettings } from "@/lib/services/settings";
 
@@ -107,11 +112,12 @@ const REVIEWS = [
 ] as const;
 
 export default async function HomePage() {
-  const [settings, faqs, premium, total, tabRows] = await Promise.all([
+  const [settings, faqs, premium, total, heroPieces, tabRows] = await Promise.all([
     getSiteSettings(),
     getFaqs("HOME"),
     getProductsByTag("premium", 6),
     countCatalogue(),
+    getPiecesBySku(HERO_SKUS),
     Promise.all(TABS.map((t) => listProducts({ tag: t.collection, pageSize: 12 }))),
   ]);
   const tabs: CollectionTab[] = TABS.map((t, i) => ({
@@ -129,9 +135,14 @@ export default async function HomePage() {
         media={{
           pillarLeft: settings.images.heroPillarLeft,
           pillarRight: settings.images.heroPillarRight,
-          video: settings.images.heroVideo,
-          poster: settings.images.heroPoster,
+          backdrop: settings.images.heroBackdrop,
+          slides: [
+            settings.images.heroSlide1,
+            settings.images.heroSlide2,
+            settings.images.heroSlide3,
+          ],
         }}
+        pieces={heroPieces}
       />
 
       <section className="relative overflow-hidden bg-[radial-gradient(ellipse_70%_60%_at_50%_0%,#f3e9d8,transparent_80%)] pt-8 pb-20 lg:pt-10 lg:pb-[92px]">

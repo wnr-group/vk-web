@@ -388,6 +388,26 @@ export async function getProductBySlug(slug: string): Promise<ProductDetailView 
   };
 }
 
+/** Current web address and price of specific pieces, by SKU; hidden pieces are left out. */
+export async function getPiecesBySku(skus: string[]) {
+  "use cache";
+  cacheTag("catalog");
+  cacheLife("hours");
+  const rows = await prisma.product.findMany({
+    where: { ...visible, sku: { in: skus } },
+    select: {
+      sku: true,
+      slug: true,
+      inFurnished: true,
+      furnishedPriceMode: true,
+      furnishedPrice: true,
+      mrp: true,
+      stock: true,
+    },
+  });
+  return rows.map((p) => ({ sku: p.sku!, slug: p.slug, price: pricing(p).price }));
+}
+
 /** Pieces from the same collection (falling back to the category), for "You may also like". */
 export async function getRelatedInCollection(
   productId: string,
